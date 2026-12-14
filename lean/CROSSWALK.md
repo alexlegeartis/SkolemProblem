@@ -108,6 +108,7 @@ When a step is verified, link its exact declaration from this table and record i
 
 - [`HeightFractions.check_iff`, `HeightFractions.exists_of_ratios`](SkolemModelHeightFractions.lean) check and construct shared inverse registers for height coordinate ratios on the selected portal. They are not yet the exact transfer certificate for the entire solver height packet.
 - [`HeightRow.eval_polynomial`, `HeightRow.bounds`, `HeightRow.relation_bounds`](SkolemModelHeightSparse.lean) interpret literal sparse rows as integral polynomials and bound their height coefficients directly from the encoded rows, including possible repeated monomials and cancellation. The chart-transfer checker and its connection to the full solver input remain separate.
+- [`WireAtlas.checkProjective_iff`, `HeightLaw.check_iff`, `HeightSystem.portal_of_checks`](SkolemModelHeightPacket.lean) check projective coordinate and hyperplane transitions, show chart nonemptiness, and use exact sparse polynomial relations to build the matched solver portal. This does not verify the logarithmic frame transition; the portal still needs `HeightTransfer.Correct`.
 
 - [`ProjectiveGraph.integral_iff_checkNat`, `WireAtlas.exists_checkNat_iff`](SkolemIntegralCodec.lean) give executable natural-number decoders for the integrality and atlas certificates, with both soundness and existence of accepted encodings. This verifies the coding step, not primitive-recursive closure of the whole model gate.
 

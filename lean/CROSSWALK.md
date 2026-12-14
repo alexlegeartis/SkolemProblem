@@ -17,3 +17,8 @@ Source: [The Skolem Problem from Effective Vojta](../preprint/solution.md). The 
 | Main theorem: decide Skolem from the original rational recurrence and compute the zero set | End-to-end theorem and computation on finite data | **Open** |
 
 When a step is verified, link its exact declaration from this table and record its dependencies. Keep the written proof and its Lean counterparts aligned as either changes.
+
+
+### Projective-line solver fixture
+
+[`OSP.Skolem.pilotT_logHeight`, `pilot_index_lt_on_cut`](SkolemVojtaPilotCut.lean) check the exact rational height of the test coordinate and a computable bound on indices hitting any supplied nonzero integral cut polynomial after univariate substitution. Packaging the actual P¹ geometry and finite `Solvers.Problem.Encoded` instance, applying the published effective solver, and connecting the returned cut to this polynomial remain open. **Partial.**

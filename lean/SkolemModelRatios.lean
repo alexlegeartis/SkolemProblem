@@ -1,6 +1,7 @@
 import SkolemGeometryParameterTower
 import Mathlib.LinearAlgebra.Determinant
 import Mathlib.RingTheory.Localization.Integral
+import SkolemModelDlog
 import SkolemLogBig
 import OAI.NumberTheory.Vojta.Geometry.LineBundle.SectionOperations
 import OAI.NumberTheory.Vojta.FixedRank.Comparison
@@ -520,6 +521,102 @@ theorem fixedRank_big_of_dlog_minors {k ι : Type} [Field k] [CharZero k]
     (big_of_dlog_minors _ y hy hz hmin hone hgen B c hc hs)
 
 #print axioms fixedRank_big_of_dlog_minors
+
+section Projective
+
+open CategoryTheory OAI.NumberTheory.Transcendence OAI.NumberTheory.Vojta
+
+/-- For a tuple summing to zero, the usual guard on nonempty subsums
+omitting the normalized coordinate is exactly what the trace argument needs. -/
+theorem minimal_of_normalized_guard {ι L : Type} [Field L] [Fintype ι]
+    (y : ι → L) (o : ι) (hz : ∑ i, y i = 0)
+    (h : ∀ t : Finset ι, o ∉ t → t.Nonempty → (∑ i ∈ t, y i) ≠ 0)
+    (u : Finset ι) (hu : u ⊂ Finset.univ) (hne : u.Nonempty) :
+    (∑ i ∈ u, y i) ≠ 0 := by
+  classical
+  by_cases ho : o ∈ u
+  · intro hzero
+    apply h (Finset.univ \ u) (by simp [ho]) (Finset.sdiff_nonempty.mpr hu.2)
+    have he := Finset.sum_sdiff (Finset.subset_univ u) (f := y)
+    rw [hzero, add_zero, hz] at he
+    exact he
+  · exact h u ho hne
+
+/-- An orbit whose projective coordinates generate the function field. -/
+theorem fixedRank_big_of_projective_orbit {k ι : Type} [Field k] [CharZero k]
+    [Algebra.IsAlgebraic ℚ k] [Fintype ι] {X : Scheme.{0}} [IsIntegral X]
+    (π : X ⟶ Sp k) [IsProper π] [Smooth π] {E : X.IdealSheafData}
+    (hE : HasSimpleNormalCrossings E)
+    {f : X ⟶ PSpace ι} {s : ι → X.Raw} (hs : PSpace.HasCoords f s)
+    (hchart : ∀ i : ι, ∀ z : X, z ∉ E.support → f z ∈ PSpace.chart i)
+    (o : ι) (y : ι → X.Fn) (hy : ∀ i, y i = X.atGen (s i) / X.atGen (s o))
+    (hz : ∑ i, y i = 0)
+    (hguard : ∀ t : Finset ι, o ∉ t → t.Nonempty → (∑ i ∈ t, y i) ≠ 0)
+    (hgen : letI := π.spFn.toAlgebra
+      IntermediateField.adjoin k (Set.range y) = ⊤) :
+    OAI.NumberTheory.Vojta.Big π (FixedRank.logCanonicalBundle π E) ∧
+      ∃ (n : ℕ) (ω : (Fin n → ι) → X.Raw) (b : Fin n → ι),
+        (∀ I, (logCanonical π E.support).Reg (ω I)) ∧ X.atGen (ω b) ≠ 0 ∧
+        ∀ z : X.Fn, IntegralRatioRelation (fun I => X.atGen (ω I) / X.atGen (ω b)) z := by
+  let := π.spFn.toAlgebra
+  have : CharZero X.Fn := charZero_of_injective_ringHom π.spFn.injective
+  have := QuasiCompact.compactSpace_of_compactSpace π
+  have := quasiSeparatedSpace_of_quasiSeparated π
+  have hnc := (((logMeaning π).sncIdeal E).mp hE).1
+  obtain ⟨x,hx⟩ := hnc.dense_compl.nonempty
+  have hsne (i : ι) : X.atGen (s i) ≠ 0 :=
+    (hs.generates.reg i x).atGen_ne_zero ((hs.mem_chart i x).mp (hchart i x hx))
+  have hyne (i : ι) : y i ≠ 0 := by rw [hy]; exact div_ne_zero (hsne i) (hsne o)
+  have hone : y o = 1 := by rw [hy, div_self (hsne o)]
+  have hmin := minimal_of_normalized_guard y o hz hguard
+  obtain ⟨n,B,c,_,hc,hsecs⟩ := exists_global_dlog_minors hnc y (fun x i => by
+    rw [hy i]
+    exact local_quotient_of_projective_ratio hs i o (hchart i) (hchart o) x)
+  obtain ⟨ω,b,hω,hnz,hrel⟩ := exists_checked_graph_relations_of_dlog
+    _ y hyne hz hmin hone hgen B c hc hsecs
+  refine ⟨?_,n,ω,b,hω,hnz,hrel⟩
+  apply (Comparison.Represents.big_iff π
+    (FixedRank.represents_logCanonicalBundle π ((FixedRank.logFacts π).snc E hE))).mpr
+  exact big_of_checked_graph_relations _ (ω b) ω (hω b) hω hnz y hgen (fun i => hrel (y i))
+
+/-- Full projective-graph implication. The state supplied by the atlas
+consists of a nonempty affine coordinate quotient and inverse rational
+recipes for *all* of its generators. No regular log sections, independent
+frame, positivity, or equality of function fields is assumed. The same
+sections that witness bigness also provide the height certificates. -/
+theorem fixedRank_big_of_projective_graph {k ι σ : Type} [Field k] [CharZero k]
+    [Algebra.IsAlgebraic ℚ k] [Fintype ι] {X : Scheme.{0}} [IsIntegral X]
+    (π : X ⟶ Sp k) [IsProper π] [Smooth π] {E : X.IdealSheafData}
+    (hE : HasSimpleNormalCrossings E)
+    {f : X ⟶ PSpace ι} {s : ι → X.Raw} (hs : PSpace.HasCoords f s)
+    (hchart : ∀ i : ι, ∀ z : X, z ∉ E.support → f z ∈ PSpace.chart i)
+    (o : ι) (y : ι → X.Fn) (hy : ∀ i, y i = X.atGen (s i) / X.atGen (s o))
+    (hz : ∑ i, y i = 0)
+    (hguard : ∀ t : Finset ι, o ∉ t → t.Nonempty → (∑ i ∈ t, y i) ≠ 0)
+    (U : X.Opens) [Nonempty U] (hU : IsAffineOpen U)
+    (q : MvPolynomial σ k →+* Γ(X,U)) (hq : Function.Surjective q)
+    (hconst : ∀ a : k, (X.germToFunctionField U).hom (q (MvPolynomial.C a)) = π.spFn a)
+    (hrecipes : letI := π.spFn.toAlgebra
+      let g : Γ(X,U) →+* X.Fn := (X.germToFunctionField U).hom
+      ∀ i : σ, ∃ a b : MvPolynomial ι k, MvPolynomial.aeval y b ≠ 0 ∧
+        g (q (MvPolynomial.X i)) *
+          MvPolynomial.aeval y b = MvPolynomial.aeval y a) :
+    OAI.NumberTheory.Vojta.Big π (FixedRank.logCanonicalBundle π E) ∧
+      ∃ (n : ℕ) (ω : (Fin n → ι) → X.Raw) (b : Fin n → ι),
+        (∀ I, (logCanonical π E.support).Reg (ω I)) ∧ X.atGen (ω b) ≠ 0 ∧
+        ∀ z : X.Fn, IntegralRatioRelation (fun I => X.atGen (ω I) / X.atGen (ω b)) z := by
+  let := π.spFn.toAlgebra
+  have hgen : IntermediateField.adjoin k (Set.range y) = ⊤ :=
+    adjoin_eq_top_of_graph_recipes _ y
+      (adjoin_eq_top_of_affine_graph U hU q hq hconst) hrecipes
+  exact fixedRank_big_of_projective_orbit π hE hs hchart o y hy hz hguard hgen
+
+#print axioms fixedRank_big_of_projective_orbit
+#print axioms minimal_of_normalized_guard
+#print axioms fixedRank_big_of_projective_graph
+
+end Projective
+
 #print axioms frame_coeff_mem_minorField
 #print axioms exists_integral_ratio_relations
 #print axioms IntegralRatioRelation.isAlgebraic

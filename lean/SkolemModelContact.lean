@@ -536,6 +536,73 @@ theorem orbitCountEnvelope_exists (W : Polynomial (𝓞 K)) :
 
 end Envelope
 
+section OffBoundary
+
+attribute [local instance] FieldOfDefinition.num
+
+/-- For the actual algebraic point used by the solver, being off the
+boundary means precisely that every orbit coordinate is nonzero. -/
+theorem segre_off_boundary_iff (P : Solvers.Problem) (x : Pt P.π P.K)
+    {r s : ℕ} (e : ProjectiveEmbedding P.π) (idx : Fin e.n ≃ Fin r × Fin s)
+    (h : IsSegreBoundary e idx P.D.support) (A : Fin r → P.K) (z : Fin s → P.K)
+    (hx : e.HasCoordinates ⟨x.val⟩ (segreArray idx A z)) :
+    supp (skolemAlgebraicPoint x).val ∉ P.D.support ↔ ∀ j, z j ≠ 0 := by
+  let y : P.X.pt P.K := ⟨x.val⟩
+  have hy : supp (skolemAlgebraicPoint x).val = y.support :=
+    y.support_map (algebraMap P.K (AlgebraicClosure P.K))
+  rw [hy]
+  have hc := (segreRow_cutsOut e idx h).2 y _ hx
+  constructor
+  · intro hD j hj
+    apply hD
+    apply hc.mpr
+    intro p hp
+    obtain ⟨i,rfl⟩ := List.mem_ofFn.mp hp
+    rw [segreRow_eval]
+    exact Finset.prod_eq_zero (Finset.mem_univ j) (by rw [segreArray_symm,hj,mul_zero])
+  · intro hne hD
+    have hu : e.Rep y (segreArray idx A z) := (PSpace.skolem_hasCoordinates_iff_rep _ _).mp hx
+    obtain ⟨k,hk⟩ := hu.exists_isUnit
+    obtain ⟨⟨i,l⟩,rfl⟩ := idx.symm.surjective k
+    rw [segreArray_symm] at hk
+    have hv := hc.mp hD _ (List.mem_ofFn.mpr ⟨i,rfl⟩)
+    rw [segreRow_eval, Finset.prod_eq_zero_iff] at hv
+    obtain ⟨j,_,hj⟩ := hv
+    rw [segreArray_symm] at hj
+    exact mul_ne_zero (left_ne_zero_of_mul hk.ne_zero) (hne j) hj
+
+/-- The logarithmic rate may be fixed before evaluating the orbit.
+Neither the exponents nor the row factor affect it. -/
+theorem segreOrbitProduct_degree_le {K : Type} [Field K] {s : ℕ}
+    (a b : Fin s → 𝓞 K) (p q : Fin s → Polynomial (𝓞 K)) :
+    (segreOrbitProduct a b p q).natDegree ≤ ∑ j, ((p j).natDegree + (q j).natDegree) := by
+  unfold segreOrbitProduct
+  refine (Polynomial.natDegree_prod_le _ _).trans (Finset.sum_le_sum ?_)
+  intro j _
+  exact (Polynomial.natDegree_C_mul_le _ _).trans Polynomial.natDegree_mul_le
+
+/-- `hcount` without any extra height, valuation, or prime-support
+hypotheses. The integer polynomials `T` certify the arithmetic constant. -/
+theorem orbit_contact_count_of_off_boundary (P : Solvers.Problem) (x : Pt P.π P.K)
+    {r s : ℕ} (e : ProjectiveEmbedding P.π) (idx : Fin e.n ≃ Fin r × Fin s)
+    (h : IsSegreBoundary e idx P.D.support) (ht : P.contact = segreContact e idx h)
+    (A : Fin r → P.K) (a b : Fin s → 𝓞 P.K) (p q : Fin s → Polynomial (𝓞 P.K)) (n : ℕ)
+    (hx : e.HasCoordinates ⟨x.val⟩ (segreArray idx A (segreOrbitColumn a b p q n)))
+    (ha : ∀ j, a j ≠ 0) (hb : ∀ j, b j ≠ 0)
+    (hD : supp (skolemAlgebraicPoint x).val ∉ P.D.support)
+    (T : ℕ → Polynomial ℤ)
+    (hT : ∀ i ∈ Finset.range ((segreOrbitProduct a b p q).natDegree+1), (T i).Monic ∧
+      Polynomial.aeval ((segreOrbitProduct a b p q).coeff i : P.K) (T i) = 0) :
+    P.contact.count ⟨(skolemBaseField x).desc.val⟩ ≤
+      (((∑ j, ((p j).natDegree + (q j).natDegree) : ℕ) : ℚ) : ℝ) * Real.log ((n : ℝ) + 2) +
+        orbitCountEnvelope (segreOrbitProduct a b p q).natDegree T := by
+  have hz := (segre_off_boundary_iff P x e idx h A _ hx).mp hD
+  obtain ⟨hc,hcoef⟩ := orbitCountEnvelope_sound _ T hT
+  exact orbit_contact_count_le P x e idx h ht A a b p q n hx ha hb hz
+    (Nat.cast_le.mpr (segreOrbitProduct_degree_le a b p q)) hc hcoef
+
+end OffBoundary
+
 namespace ContactTest
 
 open PilotLine
@@ -623,6 +690,9 @@ end ContactTest
 
 end
 
+#print axioms segre_off_boundary_iff
+#print axioms segreOrbitProduct_degree_le
+#print axioms orbit_contact_count_of_off_boundary
 #print axioms segreGraph_closed
 #print axioms segreGraph_boundary
 #print axioms segre_contact_presented

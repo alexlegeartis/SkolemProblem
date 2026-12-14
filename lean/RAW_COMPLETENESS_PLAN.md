@@ -91,3 +91,7 @@ for universal Boolean completeness. Final Lean checks use pinned
 inputs, clean dependency replay, and an axiom check; the theorem
 takes only the rational recurrence, not any wires, mathematical model,
 or assumptions asserting existence of accepted wires.
+
+## Verified terminal assembly
+
+[`zero_prefix_or_phase`, `partrec_decide`, `decide_spec`](SkolemFinalAssembly.lean) now check the exact index split `n < s` or `n = s + a + p*j`, and the finite composition of partial procedures and the transient flag. The two inputs still to discharge are: a checked recurrence compiler whose phases and transient flag cover the original sequence, and a checked decision on every emitted phase using the common raw gate. Neither is taken as user data by the intended final theorem.

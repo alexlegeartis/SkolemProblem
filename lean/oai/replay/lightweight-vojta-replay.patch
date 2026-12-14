@@ -1,0 +1,73 @@
+--- a/lean/OAI/NumberTheory/Transcendence/Geo/Topos/Rpush.lean
++++ b/lean/OAI/NumberTheory/Transcendence/Geo/Topos/Rpush.lean
+@@ -459,25 +459,46 @@
+ 
+ variable (g : Geom T R) (A : CxSh S)
+ 
++private theorem leray_comp_precompose_mid :
++    (f.leray A).comp ((g.comp f).Rcounit A).global =
++      (f.mid g A.god).rg.comp ((g.comp f).Rpush A).intoRsections := by
++  rw [← CxSh.Arrow.intoRsections]
++  change _ = (f.Rpush A).intoRsections.comp _
++  rw [← leray_comp_global, Cx.Hom.comp_assoc, ← CxSh.Arrow.global_comp, counit_mid]
++
++private theorem leray_comp_precompose :
++    ((g.leray (f.Rpush A)).comp (f.leray A)).comp ((g.comp f).Rcounit A).global =
++      ((f.composeR g A).rg.comp ((g.comp f).leray A)).comp
++        ((g.comp f).Rcounit A).global := by
++  let j := (g.comp f).Rcounit A
++  let b := (g.comp f).Rpush A
++  let u := f.mid g A.god
++  let l := g.leray (f.Rpush A)
++  let m := f.leray A
++  let r := (f.composeR g A).rg
++  let c := (g.comp f).leray A
++  change (l.comp m).comp j.global = (r.comp c).comp j.global
++  calc
++    (l.comp m).comp j.global = l.comp (m.comp j.global) :=
++      Cx.Hom.comp_assoc _ _ _
++    _ = l.comp (u.rg.comp b.intoRsections) :=
++      congrArg (fun x => l.comp x) (leray_comp_precompose_mid f g A)
++    _ = (l.comp u.rg).comp b.intoRsections :=
++      (Cx.Hom.comp_assoc _ _ _).symm
++    _ = r.comp b.intoRsections :=
++      g.leray_Radjoint u rfl
++    _ = r.comp (c.comp j.global) :=
++      congrArg (fun x => r.comp x) (leray_comp_global (g.comp f) A).symm
++    _ = (r.comp c).comp j.global :=
++      (Cx.Hom.comp_assoc _ _ _).symm
++
+ /-- Leray is compatible with vertical composition. -/
+ lemma leray_comp :
+     (g.leray (f.Rpush A)).comp (f.leray A) =
+       (f.composeR g A).rg.comp ((g.comp f).leray A) := by
+-  have e :
+-      (f.leray A).comp ((g.comp f).Rcounit A).global =
+-        (f.mid g A.god).rg.comp ((g.comp f).Rpush A).intoRsections := by
+-    rw [← CxSh.Arrow.intoRsections]
+-    change _ = (f.Rpush A).intoRsections.comp _
+-    rw [← leray_comp_global, Cx.Hom.comp_assoc, ← CxSh.Arrow.global_comp, counit_mid]
+-  have e' :
+-      ((g.leray (f.Rpush A)).comp (f.leray A)).comp ((g.comp f).Rcounit A).global =
+-        ((f.composeR g A).rg.comp ((g.comp f).leray A)).comp
+-          ((g.comp f).Rcounit A).global := by
+-    rw [Cx.Hom.comp_assoc, e, Cx.Hom.comp_assoc, leray_comp_global]
+-    exact g.leray_Radjoint (f.mid g A.god) rfl
+   refine Cx.Hom.ext fun i x => ?_
+   obtain ⟨y,rfl⟩ := ((g.comp f).pushGlobalCx_bijective A.god i).2 x
+-  exact Cx.Hom.congr_f e' y
++  exact Cx.Hom.congr_f (leray_comp_precompose f g A) y
+ 
+ end Geom
+ end OAI.NumberTheory.Transcendence
+--- a/lean/OAI/NumberTheory/EffectiveVojta/SolverTheorems.lean
++++ b/lean/OAI/NumberTheory/EffectiveVojta/SolverTheorems.lean
+@@ -1,6 +1,7 @@
+ module
++public import Mathlib.Computability.Partrec
++public import Mathlib.Data.PFun
+ 
+-public import Mathlib
+ public import OAI.NumberTheory.EffectiveVojta.Problem
+ import OAI.NumberTheory.EffectiveVojta.Main
+ import OAI.NumberTheory.Transcendence.Arith.Place.Value

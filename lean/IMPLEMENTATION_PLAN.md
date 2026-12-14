@@ -84,6 +84,12 @@ Proposed node format: a code for the locus; accepted local data plus an executio
 - For each residue class, separate the identically zero case, exceptional roots of prefactors, and the remaining nondegenerate case. In the last case, every zero of the full sum has a minimal nonempty vanishing subsum. Exhaust the finitely many subsums; filter all candidate indices by the original rational sequence. Reuse [the existing certificate-based final check](SkolemZeroSet.lean) once its certificate is produced.
 - Accept only an exported theorem giving a verified terminating computation for **all** valid rational inputs, with no user-defined axioms or `sorry`. Run build and `#print axioms` on the final declaration, check pinned versions, and record each main dependency in the crosswalk. Test the all-zero case, zero characteristic root/prefix, repeated nonzero root, two torsion-related roots, and a nonsplit rational input that actually exercises the field/degree path.
 
+### How to read an open item
+
+- **Constructive route specified:** the recurrence field/root/multiplicity search, bounded solver transcript, and the finite postorder descent check all have explicit candidate data and terminating tests. They still need soundness and completeness connected in Lean, not merely an implementation or successful toy case. The recurrence irreducibility test is now explicit in [the proof sketch](PROOF_SKETCH.md#1-fix-the-coefficient-field-once).
+- **Mathematical route specified; key Lean bridge unverified:** the general model checker must produce an actual SNC atlas from a full localized presentation, and its completeness must connect upstream resolution to an accepted finite code. The log-Gauss route needs actual global logarithmic wedge sections and the rank argument in the pinned API. Segre coordinates and the comparison of the two presented heights must be checked on that model, not left as assumptions. These steps are not yet routine completion work or proof that the current interfaces are sufficient.
+- **Acceptance test:** finish one real projective-line packet from the chart, boundary and both presented heights to the actual solver. Then finish the higher-dimensional fixture before extrapolating completeness to arbitrary Skolem components.
+
 ## Work order and stop conditions
 
 | Priority | Deliverable | Pass condition |

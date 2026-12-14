@@ -8,6 +8,8 @@ We derive decidability of the Skolem problem for rational linear recurrence sequ
 
 Alpöge and an unnamed collaborator previously announced results implying decidability of the Skolem problem on 7 December 2026 [5]. We independently derive decidability from OpenAI's effective truncated Vojta theorem [4, Theorem A], without using the unpublished proof behind that announcement. We obtain a computable cutoff for each input, not the explicit bound stated in Alpöge's release.
 
+In a contemporaneous preprint, Goel [6, Theorem 6.3 and §7] also uses the effective truncated Vojta theorem to bound zero indices and states decidability over finitely generated commutative rings. The present note treats rational recurrences and includes Lean proofs of computability and correctness for the exact zero set and the decision problem.
+
 ## Theorem
 
 **The Skolem problem is decidable for rational linear recurrence sequences.** More precisely, the zero set can be computed as the union of finitely many arithmetic progressions and a finite set.
@@ -95,3 +97,4 @@ OpenAI Dot helped develop the reduction to OpenAI’s effective truncated Vojta 
 3. A. M. Bravo, S. Encinas and O. Villamayor, [*A Simplified Proof of Desingularization and Applications*](https://ems.press/journals/rmi/articles/4922), Rev. Mat. Iberoam. 21 (2005), 349–458.
 4. OpenAI, [*Vojta’s conjecture and strong Bombieri–Lang*](https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/preprints/Vojtas-conjecture-and-strong-Bombieri-Lang-December-11-2026/paper.pdf), 11 December 2026.
 5. L. Alpöge, [statement archive](https://alpo.ge/statements_only.tar.gz), 7 December 2026, `SkolemProblem.lean`. See [Rubinstein’s index](https://www.math.uwaterloo.ca/~mrubinst/alpoge_41_statements/) for the statement and the scope of the release.
+6. Dave Goel, [*The Skolem Problem Is Decidable in Every Finitely Generated Commutative Ring*](https://github.com/david44hello/paper_skolem-problem-commutative-rings/blob/a0dbd83483b171417f1c4e4d04b7af6666142bed/paper/Goel_skolem_commutative_rings.pdf), preprint v1.04, 14 December 2026.

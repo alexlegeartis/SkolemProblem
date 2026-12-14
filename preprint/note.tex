@@ -73,10 +73,15 @@ then decreases until all indices have been bounded.
 On 7 December 2026, Alpöge and a collaborator announced results implying
 decidability~\cite{alpoge}. Our argument does not use the unpublished proof behind that
 announcement. It gives a computable bound for each input rather than the explicit bound
-in~\cite{alpoge}. In a contemporaneous preprint, Goel~\cite[Theorem 6.3 and \S~7]{goel}
-also applies the effective truncated Vojta inequality to minimal vanishing sums and
-states decidability over finitely generated commutative rings. We treat rational
-recurrences. Appendix A explains how the Lean proof computes the entire zero set.
+in~\cite{alpoge}.
+
+We drafted Sections 1--3 before consulting Goel's contemporaneous preprint~\cite{goel}.
+Both proofs apply the effective Vojta inequality to minimal vanishing sums and descend
+through the exceptional sets. Goel first bounds heights on a torus
+hyperplane~\cite[Proposition 6.2]{goel}; his all-rings theorem uses Dong and
+Shafrir~\cite{dong} in positive characteristic. We bound the recurrence index directly on
+each component. In Lean, logarithmic differential minors and finite certificate search
+give a verified algorithm for the exact zero set (Appendix A).
 
 \section{Minimal vanishing sums}\label{1-minimal-vanishing-sums}
 
@@ -356,6 +361,11 @@ v1.04, 14 December 2026.
 F. Luca, J. Ouaknine and J. Worrell,
 \href{https://arxiv.org/abs/2607.15510}{\emph{Conjectural decidability of the Skolem
 problem}}, arXiv:2607.15510 (2026).
+
+\bibitem{dong}
+R. Dong and D. Shafrir,
+\href{https://arxiv.org/abs/2510.27603v3}{\emph{The Skolem problem in rings of
+positive characteristic}}, arXiv:2510.27603v3 (2026).
 
 \end{thebibliography}
 

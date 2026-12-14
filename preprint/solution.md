@@ -29,7 +29,9 @@ In particular, the Skolem problem is decidable.
 
 **Idea of the proof.** After passing to suitable subsequences, the ratio of any two distinct terms in the exponential-polynomial expansion has the form $R(n)\beta^n$, with $R$ a rational function and $\beta$ not a root of unity. Its height is $n h(\beta)+O(\log(n+2))$. Yet outside a fixed set of primes, only the numerator and denominator of $R(n)$ can contribute to the truncated count: raising $\beta$ to the $n$th power introduces no new primes. Vojta's inequality [4, Theorem A] forces the height to be logarithmic away from an exceptional set. The essential point is that the same argument applies to every exceptional component on which the vanishing sum remains minimal. The dimension then decreases until all indices have been bounded.
 
-**Related work.** On 7 December 2026, Alpöge and a collaborator announced results implying decidability [5]. Our argument does not use the unpublished proof behind that announcement. It gives a computable bound for each input rather than the explicit bound in [5]. In a contemporaneous preprint, Goel [6, Theorem 6.3 and §7] also applies the effective truncated Vojta inequality to minimal vanishing sums and states decidability over finitely generated commutative rings. We treat rational recurrences. Appendix A explains how the Lean proof computes the entire zero set.
+**Related work.** On 7 December 2026, Alpöge and a collaborator announced results implying decidability [5]. Our argument does not use the unpublished proof behind that announcement. It gives a computable bound for each input rather than the explicit bound in [5].
+
+We drafted Sections 1–3 before consulting Goel's contemporaneous preprint [6]. Both proofs apply the effective Vojta inequality to minimal vanishing sums and descend through the exceptional sets. Goel first bounds heights on a torus hyperplane [6, Proposition 6.2]; his all-rings theorem uses Dong and Shafrir [8] in positive characteristic. We bound the recurrence index directly on each component. In Lean, logarithmic differential minors and finite certificate search give a verified algorithm for the exact zero set (Appendix A).
 
 ## 1. Minimal vanishing sums
 
@@ -166,6 +168,7 @@ OpenAI Dot helped develop the reduction to the effective truncated Vojta theorem
 5. L. Alpöge, [statement archive](https://alpo.ge/statements_only.tar.gz), 7 December 2026, `SkolemProblem.lean`. See also [Rubinstein's index](https://www.math.uwaterloo.ca/~mrubinst/alpoge_41_statements/).
 6. D. Goel, [*The Skolem Problem Is Decidable in Every Finitely Generated Commutative Ring*](https://github.com/david44hello/paper_skolem-problem-commutative-rings/blob/a0dbd83483b171417f1c4e4d04b7af6666142bed/paper/Goel_skolem_commutative_rings.pdf), preprint v1.04, 14 December 2026.
 7. F. Luca, J. Ouaknine and J. Worrell, [*Conjectural decidability of the Skolem problem*](https://arxiv.org/abs/2607.15510), arXiv:2607.15510 (2026).
+8. R. Dong and D. Shafrir, [*The Skolem problem in rings of positive characteristic*](https://arxiv.org/abs/2510.27603v3), arXiv:2510.27603v3 (2026).
 
 MIRIAI (Moscow Independent Research Institute of Artificial Intelligence), Moscow, Russia  
 *Email address:* [kravatskii.a@miriai.org](mailto:kravatskii.a@miriai.org)

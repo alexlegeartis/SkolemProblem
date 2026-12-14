@@ -63,7 +63,7 @@ The coefficient of $n$ is computably positive by Kronecker's theorem, and the te
 The indices not bounded on the open part above have $y_n$ in
 
 ```math
-(Y\setminus U) \cup \bigl(Y\cap\pi(Z\cup\operatorname{Supp} E)\bigr).
+(Y\setminus U) \cup \bigl(Y\cap\pi(Z\cup\mathrm{Supp}(E))\bigr).
 ```
 
 This is a computable proper closed subset of $Y$: the image is closed by properness, can be computed by projective elimination, and has smaller dimension than $Y$. Compute its geometric irreducible components, pass to finite fields of definition as needed, and discard those contained in $B$. Apply the same argument to each remaining component. Dimension strictly decreases. In dimension zero, compute the finite set of algebraic points and bound their heights directly. The same lower bound for $h(y_{n,i})$ again gives a cutoff.

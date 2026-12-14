@@ -160,6 +160,70 @@ subsequence. The identically zero subsequences and the initial
 exceptions account for the rest. No computation of a canonical
 exceptional locus or a uniform bound over all inputs is needed.
 
+\appendix
+\section{Lean formalization}\label{app:lean}
+
+\textbf{Recurrence and residue classes (\hyperref[minimal-vanishing-sums]{Section 1}).}
+The search works with exact rational coefficients over a number field given by a
+monic irreducible polynomial. After trimming the zero-root prefix, it searches for a
+list of exponential-polynomial expressions, one for each residue class. For a
+recurrence of order $r$ and a proposed expression whose coefficient polynomials have
+$\ell_i$ coefficients, it suffices to compare the first $r+\sum_i\ell_i$ values on
+that class. The shifts of the difference span a space of dimension at most that
+number. A later first nonzero difference would give too many independent shifts. The
+checker also verifies that the proposed bases are nonzero and that no distinct pair
+has a root-of-unity quotient, using the order bound $2D^2$ for a field-degree upper
+bound $D$. The factorization and grouping argument proves that an acceptable list
+exists.
+
+\textbf{Geometry and heights (\hyperref[a-height-bound-on-each-component]{Section 2}).}
+For each prime component, Lean takes the projective closure via
+$y\mapsto[1:y_1:\cdots:y_{|I|-1}]$ and uses a Segre embedding to keep track of the
+orbit coordinates. The Lean development of [4] supplies a resolution with simple
+normal crossings along the reduced inverse image of the coordinate boundary. The
+written proof uses Abramovich [2] for bigness. In Lean it follows directly: the
+minimal-sum condition makes the function field algebraic over the field of ratios of
+logarithmic differential minors. The same log-canonical bundle supplies both heights
+in [4, Theorem A], with $\epsilon=1/2$ and relative degree one over the fixed
+coefficient field. A polynomial relation in ratios of log-canonical sections gives
+the height comparison with the orbit coordinate. This replaces the auxiliary ample
+bundle and the search for a section of $mL-A$ in Section 2.
+
+\textbf{Certificates and descent (\hyperref[descent-and-termination]{Section 3}).}
+The verifier checks one model: its projective equations, smooth charts and boundary,
+integrality, height and contact formulas, arithmetic cutoff, and lift all refer to
+the same field and solver receipt. It replays the fixed effective Vojta solver for
+the recorded number of steps. On a prime component, the lift is checked where its
+denominator $g$ is nonzero. Clearing the pulled-back cut gives a numerator $p$.
+Every eligible index above the cutoff on that component satisfies $gp=0$, including
+points where $g=0$. The product is nonzero modulo the parent prime. On nonprime
+ideals, the proof uses $ab\in\mathfrak a$ with $a,b\notin\mathfrak a$ to split into
+strictly larger ideals. Soundness covers any accepted receipt on that model.
+Completeness gives an accepted receipt on every eligible prime. Noetherian induction
+then gives a finite tree. The program searches for this tree in postorder (children
+before parents) and checks the covering identities. It does not compute a resolution
+or an irreducible decomposition at run time.
+
+\begin{samepage}
+\textbf{Output and computability.}
+The program checks the finite prefix in the original rational recurrence and records
+the zero residue classes of the periodic tail. Exact membership is proved in the
+\href{https://github.com/alexlegeartis/SkolemProblem/blob/6f6568d1200bfedeb68ecbe658503c4bf043b0d6/lean/SkolemConcreteZeroSet.lean\#L31-L33}{zero-set
+theorem} (\texttt{computeZeroSet\_correct}). The
+\href{https://github.com/alexlegeartis/SkolemProblem/blob/6f6568d1200bfedeb68ecbe658503c4bf043b0d6/lean/SkolemConcreteZeroSet.lean\#L41-L43}{decision
+theorem} (\texttt{decideSkolem\_correct}) proves that the Boolean decision is true
+exactly when the set is nonempty. The
+\href{https://github.com/alexlegeartis/SkolemProblem/blob/6f6568d1200bfedeb68ecbe658503c4bf043b0d6/lean/SkolemConcreteZeroSet.lean\#L20-L43}{computability
+proofs} establish termination on valid input, without a running-time bound. They do
+not provide a practical implementation of the searches. Lean reports only
+\texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound} as axioms for
+these results. See the
+\href{https://github.com/alexlegeartis/SkolemProblem/blob/main/lean/CROSSWALK.md}{Lean
+crosswalk} for the corresponding declarations and the
+\href{https://github.com/alexlegeartis/SkolemProblem/blob/main/lean/README.md}{replay
+instructions} for the pinned dependencies.\par
+\end{samepage}
+
 \section*{Acknowledgments}
 
 OpenAI Dot helped develop the reduction to OpenAI's effective truncated

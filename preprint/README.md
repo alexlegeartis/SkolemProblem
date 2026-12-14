@@ -7,4 +7,4 @@ pdflatex -interaction=nonstopmode -halt-on-error note.tex
 pdflatex -interaction=nonstopmode -halt-on-error note.tex
 ```
 
-The source and PDF match the 14 December 2026 [OpenSmallProblems note](https://opensmallproblems.github.io/notes/skolem-effective-vojta/).
+The written proof first appeared in the [OpenSmallProblems note](https://opensmallproblems.github.io/notes/skolem-effective-vojta/) of 14 December 2026. Appendix A describes the Lean formalization and its differences from the written proof.

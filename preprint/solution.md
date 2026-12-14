@@ -22,7 +22,7 @@ u_n=\sum_{i=1}^{k}P_i(n)\alpha_i^n,
 
 where the $P_i$ are nonzero and the nonzero $\alpha_i$ have no root-of-unity quotients for distinct indices. An identically zero subsequence contributes an arithmetic progression. For any other subsequence, check the finitely many nonnegative integer roots of the $P_i$ separately.
 
-Fix a subset $I$ of at least two terms and an index $j\in I$. We will bound the indices for which the sum over $I$ vanishes and no proper nonempty subsum over $I$ vanishes. Every zero of the full sequence has at least one such subset. An index found from a proper subset is tested against the full sum.
+Fix a subset $I$ of at least two terms and an index $j\in I$. We will bound the indices for which the sum over $I$ vanishes and no proper nonempty subsum over $I$ vanishes. Every remaining zero of a nonzero subsequence has at least one such subset. An index found from a proper subset is tested against the full sum.
 
 For $i\in I\setminus{j}$ set
 

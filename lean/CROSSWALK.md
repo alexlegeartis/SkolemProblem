@@ -105,3 +105,5 @@ When a step is verified, link its exact declaration from this table and record i
 - [`OrbitTree.partrec_findBound`, `findBound_dom`, `findBound_sound`](SkolemDescentSearch.lean) assemble the fixed Vojta solver, explicit root equations and arithmetic checks into a partial recursive search for an orbit bound. They respectively require a primitive-recursive model gate, accepted prime-node packets, and correctness of the model gate. These are distinct from the mathematical existence of a proof-carrying orbit tree.
 
 - [`GeometryData.check`](SkolemModelGeometryCheck.lean) combines the executable geometry rows over a field implementation and validates the matched portal including its exact pivot and equations; the converse supplies successful rows for each eligible prime. It does not yet certify the specified height packet or prove primitive recursiveness of the combined gate.
+
+- [`HeightFractions.check_iff`, `HeightFractions.exists_of_ratios`](SkolemModelHeightFractions.lean) check and construct shared inverse registers for height coordinate ratios on the selected portal. They are not yet the exact transfer certificate for the entire solver height packet.

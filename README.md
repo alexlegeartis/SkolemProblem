@@ -1,4 +1,4 @@
-# The Skolem Problem from Effective Vojta
+# Decidability of the Skolem Problem from Vojta’s Conjecture
 
 **Result.** Given a linear recurrence with rational coefficients and rational initial values, it is decidable whether any term is zero. The argument computes the entire zero set as a finite union of arithmetic progressions and a finite set.
 
@@ -17,4 +17,4 @@ This repository contains the written proof via reduction to Theorem A of [OpenAI
 
 ## Citation
 
-Alexey Kravatskiy, *The Skolem Problem from Effective Vojta*, OpenSmallProblems, 14 December 2026.
+Alexey Kravatskiy, *Decidability of the Skolem Problem from Vojta’s Conjecture*, OpenSmallProblems, 14 December 2026.

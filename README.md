@@ -17,4 +17,4 @@ This repository contains the written proof via reduction to Theorem A of [OpenAI
 
 ## Citation
 
-Alexey Kravatskiy, *Decidability of the Skolem Problem from Vojta’s Conjecture*, OpenSmallProblems, 14 December 2026.
+Alexey Kravatskiy, *Decidability of the Skolem Problem from Vojta’s Conjecture*, 14 December 2026.

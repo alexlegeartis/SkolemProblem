@@ -58,10 +58,14 @@ This is a computable proper closed subset of $Y$: the image is closed by propern
 
 Starting at $H$ and taking the maximum cutoff over the finitely many branches and subsums bounds all candidate indices. Checking those terms in the original recurrence yields the finite zero set on each nonzero subsequence. The identically zero subsequences and the initial exceptions account for the rest. No computation of a canonical exceptional locus or a uniform bound over all inputs is needed.
 
+## Acknowledgments
+
+OpenAI Dot helped develop the reduction to OpenAI’s effective truncated Vojta theorem, draft and edit this note, and formalize parts of the argument in Lean.
+
 ## References
 
 1. T. Skolem, “Ein Verfahren zur Behandlung gewisser exponentialer Gleichungen,” 1934. For the effective reduction to nondegenerate subsequences and the classical status, see F. Luca, J. Ouaknine and J. Worrell, [*Conjectural Decidability of the Skolem Problem*](https://arxiv.org/abs/2607.15510), §1 and reference 31.
 2. D. Abramovich, [*Subvarieties of semiabelian varieties*](https://www.numdam.org/item/CM_1994__90_1_37_0/), Compositio Math. 90 (1994), 37–52, Theorem 3.
 3. A. M. Bravo, S. Encinas and O. Villamayor, [*A Simplified Proof of Desingularization and Applications*](https://ems.press/journals/rmi/articles/4922), Rev. Mat. Iberoam. 21 (2005), 349–458.
-4. OpenAI, [*Vojta’s conjecture and strong Bombieri–Lang*](https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/preprints/Vojtas-conjecture-and-strong-Bombieri-Lang-December-11-2026/paper.pdf), 11 December 2026, Theorem A and the lemma “Height comparisons.”
+4. OpenAI, [*Vojta’s conjecture and strong Bombieri–Lang*](https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/preprints/Vojtas-conjecture-and-strong-Bombieri-Lang-December-11-2026/paper.pdf), 11 December 2026.
 5. L. Alpöge, [statement archive](https://alpo.ge/statements_only.tar.gz), 7 December 2026, `SkolemProblem.lean`. See [Rubinstein’s index](https://www.math.uwaterloo.ca/~mrubinst/alpoge_41_statements/) for the statement and the scope of the release.

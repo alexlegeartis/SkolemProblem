@@ -117,26 +117,21 @@ def checkSolverChartCover [DecidableEq K] (n : ℕ) (alpha : K) (data : List (Po
     Bool := (rationalGrid n (solverCoverDegree data)).all fun x =>
       decide (solverCoverEval alpha (List.ofFn fun i => (x i : K)) data = 1)
 
-/-- An accepted Bézout code covers the entire chart, not just the sampled
-grid or the number-field-valued points. Relations may contribute to the
-identity, but only the supplied denominators supply covering opens. -/
-theorem solverChartCover_of_check [DecidableEq K] (n : ℕ) (alpha : K)
-    (opens eqs : List (Poly × Poly))
-    (h : checkSolverChartCover n alpha (opens ++ eqs) = true)
-    (x : PrimeSpectrum (MvPolynomial (Fin n) K))
-    (heqs : ∀ z ∈ eqs, z.1.val alpha n ∈ x.asIdeal) :
-    ∃ z ∈ opens, x ∈ PrimeSpectrum.basicOpen (z.1.val alpha n) := by
+/-- Exact semantics of a finite Bézout certificate over the field code. -/
+theorem checkSolverChartCover_iff [DecidableEq K] (n : ℕ) (alpha : K)
+    (data : List (Poly × Poly)) :
+    checkSolverChartCover n alpha data = true ↔ solverCoverPoly n alpha data = 1 := by
   classical
-  let data := opens ++ eqs
-  let d := solverCoverDegree data
-  let S := (Finset.range (d+1)).image (fun k : ℕ => (k : K))
-  have hc : S.card = d+1 := by
-    rw [Finset.card_image_of_injective _ Nat.cast_injective, Finset.card_range]
-  have hd : ∀ i, ((solverCoverPoly n alpha data) - 1).degreeOf i ≤ d := by
-    intro i
-    apply (degreeOf_le_totalDegree _ i).trans
-    exact (totalDegree_sub _ _).trans (max_le (solverCoverDegree_spec n alpha data) (by simp))
-  have hid : solverCoverPoly n alpha data = 1 := by
+  constructor
+  · intro h
+    let d := solverCoverDegree data
+    let S := (Finset.range (d+1)).image (fun k : ℕ => (k : K))
+    have hc : S.card = d+1 := by
+      rw [Finset.card_image_of_injective _ Nat.cast_injective, Finset.card_range]
+    have hd : ∀ i, ((solverCoverPoly n alpha data) - 1).degreeOf i ≤ d := by
+      intro i
+      apply (degreeOf_le_totalDegree _ i).trans
+      exact (totalDegree_sub _ _).trans (max_le (solverCoverDegree_spec n alpha data) (by simp))
     apply sub_eq_zero.mp
     apply MvPolynomial.eq_zero_of_eval_zero_at_prod_finset _ (fun _ => S)
       (fun i => hc ▸ Nat.lt_succ_of_le (hd i))
@@ -155,6 +150,25 @@ theorem solverChartCover_of_check [DecidableEq K] (n : ℕ) (alpha : K)
       of_decide_eq_true (List.all_eq_true.mp h q hq)
     rw [solverCoverEval_spec, hcast] at hval
     rw [map_sub, map_one, hval, sub_self]
+  · intro h
+    apply List.all_eq_true.mpr
+    intro x _
+    apply decide_eq_true
+    rw [solverCoverEval_spec, h, map_one]
+
+/-- An accepted Bézout code covers the entire chart, not just the sampled
+grid or the number-field-valued points. Relations may contribute to the
+identity, but only the supplied denominators supply covering opens. -/
+theorem solverChartCover_of_check [DecidableEq K] (n : ℕ) (alpha : K)
+    (opens eqs : List (Poly × Poly))
+    (h : checkSolverChartCover n alpha (opens ++ eqs) = true)
+    (x : PrimeSpectrum (MvPolynomial (Fin n) K))
+    (heqs : ∀ z ∈ eqs, z.1.val alpha n ∈ x.asIdeal) :
+    ∃ z ∈ opens, x ∈ PrimeSpectrum.basicOpen (z.1.val alpha n) := by
+  classical
+  let data := opens ++ eqs
+  have hid : solverCoverPoly n alpha data = 1 :=
+    (checkSolverChartCover_iff n alpha data).mp h
   by_contra hnot
   have hopen : ∀ z ∈ opens, z.1.val alpha n ∈ x.asIdeal := by
     intro z hz

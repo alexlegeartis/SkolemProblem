@@ -1,0 +1,20 @@
+# The Skolem Problem from Effective Vojta
+
+**Result.** Given a linear recurrence with rational coefficients and rational initial values, it is decidable whether any term is zero. The argument computes the entire zero set as a finite union of arithmetic progressions and a finite set.
+
+This repository contains the written proof via reduction to Theorem A of [OpenAI’s effective truncated Vojta theorem](https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/preprints/Vojtas-conjecture-and-strong-Bombieri-Lang-December-11-2026/paper.pdf) and the Lean work in progress. The full Skolem reduction is not yet verified in Lean.
+
+## From the announcement to the written proof
+
+- **7 December 2026.** Levent Alpöge and an unnamed collaborator [released Lean statements](https://www.math.uwaterloo.ca/~mrubinst/alpoge_41_statements/) of results implying Skolem decidability. The archive did not include their proofs.
+- **11 December 2026.** OpenAI published the effective truncated Vojta theorem, including a [Lean formalization of the effective solver](https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/OAI/NumberTheory/EffectiveVojta/Main.lean).
+- **14 December 2026.** We published an [independent derivation of Skolem decidability](https://opensmallproblems.github.io/notes/skolem-effective-vojta/) from OpenAI’s theorem without using the unpublished proof behind the announcement. It gives a computable cutoff for each input but not the explicit bound in Alpöge’s release.
+
+## Read and reproduce
+
+- [Proof](preprint/solution.md) · [PDF](preprint/note.pdf) · [LaTeX source](preprint/note.tex)
+- [Lean files, status and replay instructions](lean/README.md)
+
+## Citation
+
+Alexey Kravatskiy, *The Skolem Problem from Effective Vojta*, OpenSmallProblems, 14 December 2026.

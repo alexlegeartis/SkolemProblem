@@ -333,6 +333,131 @@ theorem specialize_integral_ratio_relation {X : Scheme.{0}} [IsIntegral X]
 
 end Specialization
 
+section OpenSpecialization
+
+variable {X : Scheme.{0}} [IsIntegral X] {M N : X.Line} {K σ : Type} [Field K]
+
+/-- Evaluate a ratio in its actual local ring. The two sections need not
+come from a fixed trivialization of the line bundle. -/
+theorem section_ratio_in_stalk {a b : X.Raw} (ha : N.Reg a) (hb : N.Reg b)
+    (x : X.pt K) (h : x.eval b ≠ 0) :
+    ∃ v : X.Os x.support, X.toFn x.support v = X.atGen a / X.atGen b ∧
+      x.evalOs v = x.eval a / x.eval b := by
+  have hu : IsUnit (b x.support) :=
+    (isUnit_map_iff x.evalOs _).mp (isUnit_iff_ne_zero.mpr h)
+  obtain ⟨w,hw⟩ := hu.exists_left_inv
+  let v := a x.support * w
+  have hv : v * b x.support = a x.support := by
+    rw [show v = a x.support * w from rfl, mul_assoc, hw, mul_one]
+  refine ⟨v, ?_, ?_⟩
+  · apply (eq_div_iff ((hb x.support).atGen_ne_zero hu)).mpr
+    apply mul_left_cancel₀ (N.coeff_ne_zero x.support)
+    rw [mul_left_comm, ← (hb x.support).toFn, ← map_mul, hv, (ha x.support).toFn]
+  · rw [eq_div_iff h, x.eval_def, x.eval_def, ← map_mul, hv]
+
+/-- Invert the *evaluated* generic leading coefficient on a neighborhood
+of the generic point. This does not assume it stays nonzero at every point
+of the original affine chart. -/
+def ratioLeadingOpen (s : σ → X.Raw) (i : σ) (p : MvPolynomial σ ℤ) : X.Opens :=
+  X.unitOpen (s i) ⊓ ⟨{x | (1 : X.Line).Regular x
+      (p.eval₂ (Int.castRingHom X.Fn) (fun j => X.atGen (s j) / X.atGen (s i)))⁻¹},
+    isOpen_iff_mem_nhds.mpr (fun _ hx => Regular.eventually hx)⟩
+
+theorem generic_mem_ratioLeadingOpen (s : σ → X.Raw) (hs : ∀ j, M.Reg (s j))
+    (i : σ) (hi : X.atGen (s i) ≠ 0) (p : MvPolynomial σ ℤ) :
+    genericPoint X ∈ ratioLeadingOpen s i p :=
+  ⟨(hs i).mem_unitOpen.mpr (isUnit_iff_ne_zero.mpr hi),
+    regular_genericPoint (1 : X.Line) _⟩
+
+private theorem map_integral_poly {A B : Type} [CommRing A] [CommRing B]
+    (f : A →+* B) (r : σ → A) (t : σ → B) (hr : ∀ i, f (r i) = t i)
+    (p : MvPolynomial σ ℤ) :
+    f (p.eval₂ (Int.castRingHom A) r) = p.eval₂ (Int.castRingHom B) t := by
+  have hc : f.comp (Int.castRingHom A) = Int.castRingHom B := by ext; simp
+  rw [MvPolynomial.hom_eval₂, hc, funext hr]
+
+theorem ratioLeadingOpen_nonzero (s : σ → X.Raw) (hs : ∀ j, M.Reg (s j))
+    (i : σ) (p : MvPolynomial σ ℤ)
+    (hp : p.eval₂ (Int.castRingHom X.Fn) (fun j => X.atGen (s j) / X.atGen (s i)) ≠ 0)
+    (x : X.pt K) (hx : x.support ∈ ratioLeadingOpen s i p) :
+    x.eval (s i) ≠ 0 ∧
+    p.eval₂ (Int.castRingHom K) (fun j => x.eval (s j) / x.eval (s i)) ≠ 0 := by
+  have hi : x.eval (s i) ≠ 0 :=
+    ((Scheme.isUnit_of_mem_unitOpen hx.1).map x.evalOs).ne_zero
+  refine ⟨hi, ?_⟩
+  choose r hr he using fun j => section_ratio_in_stalk (hs j) (hs i) x hi
+  obtain ⟨v,hv⟩ := regular_one.mp hx.2
+  have hv' : p.eval₂ (Int.castRingHom (X.Os x.support)) r * v = 1 := by
+    apply X.toFn_injective x.support
+    rw [map_mul, map_one, map_integral_poly _ _ _ hr, hv, mul_inv_cancel₀ hp]
+  have eq := congrArg x.evalOs hv'
+  rw [map_mul, map_one, map_integral_poly _ _ _ he] at eq
+  exact left_ne_zero_of_mul_eq_one eq
+
+/-- One proper exceptional set accounts for the two denominators and the
+leading coefficient, uniformly for points over all extension fields.
+No choice of coordinates at the point enters the polynomial witness. -/
+theorem specialize_ratio_on_open (s : σ → X.Raw) (hs : ∀ j, M.Reg (s j))
+    (i : σ) (hi : X.atGen (s i) ≠ 0)
+    {a b : X.Raw} (ha : N.Reg a) (hb : N.Reg b) (hb' : X.atGen b ≠ 0)
+    (d : ℕ) (p : ℕ → MvPolynomial σ ℤ)
+    (hp : (p d).eval₂ (Int.castRingHom X.Fn) (fun j => X.atGen (s j) / X.atGen (s i)) ≠ 0)
+    (he : ∑ j ∈ Finset.range (d+1),
+      (p j).eval₂ (Int.castRingHom X.Fn) (fun t => X.atGen (s t) / X.atGen (s i)) *
+        (X.atGen a / X.atGen b) ^ j = 0) :
+    ∃ U : X.Opens, genericPoint X ∈ U ∧ ∀ {F : Type} [Field F] (x : X.pt F),
+      x.support ∈ U → x.eval b ≠ 0 ∧ x.eval (s i) ≠ 0 ∧
+      (p d).eval₂ (Int.castRingHom F) (fun j => x.eval (s j) / x.eval (s i)) ≠ 0 ∧
+      ∑ j ∈ Finset.range (d+1),
+        (p j).eval₂ (Int.castRingHom F) (fun t => x.eval (s t) / x.eval (s i)) *
+          (x.eval a / x.eval b) ^ j = 0 := by
+  refine ⟨X.unitOpen b ⊓ ratioLeadingOpen s i (p d),
+    ⟨hb.mem_unitOpen.mpr (isUnit_iff_ne_zero.mpr hb'), generic_mem_ratioLeadingOpen s hs i hi _⟩,
+    ?_⟩
+  intro F _ x hx
+  have hbx : x.eval b ≠ 0 := ((Scheme.isUnit_of_mem_unitOpen hx.1).map x.evalOs).ne_zero
+  obtain ⟨hix,hpx⟩ := ratioLeadingOpen_nonzero s hs i (p d) hp x hx.2
+  obtain ⟨z,hz,hez⟩ := section_ratio_in_stalk ha hb x hbx
+  refine ⟨hbx,hix,hpx,?_⟩
+  rw [← hez]
+  apply specialize_integral_ratio_relation s hs i x hix z p d
+  rw [hz]; exact he
+
+theorem IntegralRatioRelation.exists_open (s : σ → X.Raw) (hs : ∀ j, M.Reg (s j))
+    (i : σ) (hi : X.atGen (s i) ≠ 0)
+    {a b : X.Raw} (ha : N.Reg a) (hb : N.Reg b) (hb' : X.atGen b ≠ 0)
+    (h : IntegralRatioRelation (fun t => X.atGen (s t) / X.atGen (s i))
+      (X.atGen a / X.atGen b)) :
+    ∃ (d : ℕ) (p : ℕ → MvPolynomial σ ℤ) (U : X.Opens),
+      genericPoint X ∈ U ∧ ∀ {F : Type} [Field F] (x : X.pt F),
+      x.support ∈ U → x.eval b ≠ 0 ∧ x.eval (s i) ≠ 0 ∧
+      (p d).eval₂ (Int.castRingHom F) (fun j => x.eval (s j) / x.eval (s i)) ≠ 0 ∧
+      ∑ j ∈ Finset.range (d+1),
+        (p j).eval₂ (Int.castRingHom F) (fun t => x.eval (s t) / x.eval (s i)) *
+          (x.eval a / x.eval b) ^ j = 0 := by
+  obtain ⟨d,p,hp,he⟩ := h
+  exact ⟨d,p,specialize_ratio_on_open s hs i hi ha hb hb' d p hp he⟩
+
+/-- Regression: a nonzero formal polynomial is not a sufficient leading
+coefficient when two normalized coordinates coincide. -/
+example (x : K) : (MvPolynomial.X false - MvPolynomial.X true :
+    MvPolynomial Bool ℤ) ≠ 0 ∧
+    (MvPolynomial.X false - MvPolynomial.X true : MvPolynomial Bool ℤ).eval₂
+      (Int.castRingHom K) (fun _ => x) = 0 := by
+  constructor
+  · intro h
+    have := congrArg (MvPolynomial.eval (fun b : Bool => if b then (1 : ℤ) else 0)) h
+    simp at this
+  · simp
+
+#print axioms section_ratio_in_stalk
+#print axioms ratioLeadingOpen_nonzero
+#print axioms specialize_ratio_on_open
+#print axioms IntegralRatioRelation.exists_open
+
+end OpenSpecialization
+
+
 section Existence
 
 variable {k L ι J : Type} [Field k] [Field L] [Algebra k L]

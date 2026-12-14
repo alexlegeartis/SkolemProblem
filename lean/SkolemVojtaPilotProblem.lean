@@ -23,7 +23,7 @@ private theorem ample_big : OAI.NumberTheory.Vojta.Big π ampleGenerator.L := by
     infer_instance
   exact ((represents_sheaf O).big_iff π).mpr h.isAmple.big
 
-private def problem (e : ampleGenerator.L ≅ FixedRank.logCanonicalBundle π boundary) :
+abbrev pilotProblem (e : ampleGenerator.L ≅ FixedRank.logCanonicalBundle π boundary) :
     Solvers.Problem where
   K := ℚ
   X := X
@@ -59,7 +59,7 @@ def pilotInput : Input :=
 
 private theorem pilotInput_encoded
     (e : ampleGenerator.L ≅ FixedRank.logCanonicalBundle π boundary) :
-    (problem e).Encoded 0 pilotInput := by
+    (pilotProblem e).Encoded 0 pilotInput := by
   change rationalCoeffCode.Represents (0 : ℚ) ∧ 1 = 1 ∧
     (show RatCode from (1,4)).val = 1/4 ∧ _
   refine ⟨rationalCoeffCode_represents, rfl, ?_, ?_⟩
@@ -74,10 +74,10 @@ theorem actual_pilot_solver_run :
     ∃ e : ampleGenerator.L ≅ FixedRank.logCanonicalBundle π boundary,
     ∃ (machine : Nat.Partrec.Code) (fuel : ℕ) (cut : Cut) (C : ℤ),
       checkBoundedRun machine fuel pilotInput (cut,C) = true ∧
-      0 < C ∧ (problem e).Solved 0 cut C := by
+      0 < C ∧ (pilotProblem e).Solved 0 cut C := by
   obtain ⟨e, _⟩ := actualLogHeightCode_realizes
   obtain ⟨machine, hm⟩ := exists_vojta_bounded_checker
-  obtain ⟨⟨fuel, cut, C, h⟩, hc⟩ := hm (problem e) 0 pilotInput (pilotInput_encoded e)
+  obtain ⟨⟨fuel, cut, C, h⟩, hc⟩ := hm (pilotProblem e) 0 pilotInput (pilotInput_encoded e)
   exact ⟨e, machine, fuel, cut, C, h, hc fuel cut C h⟩
 
 #print axioms actual_pilot_solver_run

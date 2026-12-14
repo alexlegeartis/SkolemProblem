@@ -31,7 +31,7 @@ In particular, the Skolem problem is decidable.
 
 **Related work.** On 7 December 2026, Alpöge and a collaborator announced results implying decidability [5]. Our argument does not use the unpublished proof behind that announcement. It gives a computable bound for each input rather than the explicit bound in [5].
 
-We drafted Sections 1–3 before consulting Goel's contemporaneous preprint [6]. Both proofs apply the effective Vojta inequality to minimal vanishing sums and descend through the exceptional sets. Goel first bounds heights on a torus hyperplane [6, Proposition 6.2]; his all-rings theorem uses Dong and Shafrir [8] in positive characteristic. We bound the recurrence index directly on each component. In Lean, logarithmic differential minors and finite certificate search give a verified algorithm for the exact zero set (Appendix A).
+The available record suggests that OpenAI Dot outlined this reduction before finding Goel's contemporaneous preprint [6]. Both proofs apply the effective Vojta inequality to minimal vanishing sums and descend through the exceptional sets. Goel first bounds heights on a torus hyperplane [6, Proposition 6.2]; his all-rings theorem uses Dong and Shafrir [8] in positive characteristic. We bound the recurrence index directly on each component. In Lean, logarithmic differential minors and finite certificate search give a verified algorithm for the exact zero set (Appendix A).
 
 ## 1. Minimal vanishing sums
 

@@ -31,13 +31,13 @@ In particular, the Skolem problem is decidable.
 
 **Related work.** On 7 December 2026, Alpöge and a collaborator announced results implying decidability [5]. Our argument does not use the unpublished proof behind that announcement. It gives a computable bound for each input rather than the explicit bound in [5].
 
-The available record suggests that OpenAI Dot outlined this reduction before finding Goel's contemporaneous preprint [6]. Both proofs apply the effective Vojta inequality to minimal vanishing sums and descend through the exceptional sets. Goel first bounds heights on a torus hyperplane [6, Proposition 6.2]; his all-rings theorem uses Dong and Shafrir [8] in positive characteristic. We bound the recurrence index directly on each component. In Lean, logarithmic differential minors and finite certificate search give a verified algorithm for the exact zero set (Appendix A).
+The available record suggests that OpenAI Dot outlined this reduction before finding Goel's contemporaneous preprint [6]. Both proofs apply the effective Vojta inequality to minimal vanishing sums and descend through the exceptional sets. Goel first bounds heights on a torus hyperplane [6, Proposition 6.2]; his all-rings theorem uses Dong and Shafrir [8] in positive characteristic. We bound the recurrence index directly on each component. The 33-page version of Goel's preprint does not include a Lean formalization; the author lists one as planned for v2 [6]. Our Lean proof computes the exact zero set by a finite certificate search (Appendix A).
 
 ## 1. Minimal vanishing sums
 
 Factor the characteristic polynomial over a number field. If zero is a root of multiplicity $s$, its contribution vanishes from index $s$ onwards. Check $u_0,\ldots,u_{s-1}$ directly, taking $s=0$ if zero is not a root. The remaining terms are sums of $P(n)\alpha^n$ with $\alpha\ne 0$; a root of multiplicity $e$ contributes a polynomial of degree at most $e-1$.
 
-Choose a positive integer $q$ divisible by the order of every root of unity among the quotients of nonzero characteristic roots. These orders can be computed in the splitting field [7, §1]. On each residue class $0\le a<q$, combine terms with equal $q$th powers of their bases and discard zero polynomials. This gives
+Choose a positive integer $q$ divisible by the order of every root of unity among the quotients of nonzero characteristic roots. In a splitting field of degree $D$ over $\mathbb Q$, it is enough to test orders $m\le 2D^2$: a primitive $m$th root has degree $\varphi(m)$, and the prime-power formula gives $\varphi(m)^2\ge m/2$. On each residue class $0\le a<q$, combine terms with equal $q$th powers of their bases and discard zero polynomials. This gives
 
 ```math
 v_n=u_{s+a+qn}=\sum_{i=1}^{k} P_i(n)\alpha_i^n,
@@ -67,7 +67,7 @@ h(y_{n,i})
 \end{aligned}\tag{1}
 ```
 
-Here and below the constants are computable. Indeed, Kronecker's theorem gives $h(\alpha_i/\alpha_j)>0$. Approximating this height with certified errors until the lower endpoint is positive gives a rational lower bound $\delta>0$. The remaining estimate follows by evaluating the two fixed polynomials at $n$.
+Here and below the constants are computable. Indeed, Kronecker's theorem gives $h(\alpha_i/\alpha_j)>0$. Approximating this height with certified errors until the lower endpoint is positive gives a rational lower bound $\delta>0$. For the remaining estimate, use $h(P_i(n)/P_j(n))\le h(P_i(n))+h(P_j(n))$. Each summand is bounded by its polynomial's degree times $\log(n+2)$ plus a computable constant depending only on the coefficients, by the local triangle inequalities.
 
 **Lemma.** Let $Y\subseteq H$ be a positive-dimensional geometrically irreducible closed subvariety not contained in $B$. One can compute a proper closed subset $W\subsetneq Y$ and an integer $N_Y$ such that $y_n\in Y\setminus W$ implies $n\le N_Y$.
 
@@ -123,7 +123,13 @@ Here $C$ absorbs the fixed logarithmic root discriminant of $K$, since $x_n$ is 
 \le c_3\log(n+2)+c_6.
 ```
 
-Combining this with (1) gives $\delta n\le b_1\log(n+2)+b_2$ for computable positive rationals $b_1,b_2$. For successive integers $N\ge 0$, compute a rational $t_N$ with $\log(N+2)\le t_N\le\log(N+2)+1$. Stop at the first $N=N_Y$ for which $\delta>b_1/(N+2)$ and $\delta N>b_1t_N+b_2$. Such an $N$ exists by sublinear growth of the logarithm. The function $\delta x-b_1\log(x+2)-b_2$ is then positive and increasing for $x\ge N_Y$.
+Combining this with (1) gives $\delta n\le b_1\log(n+2)+b_2$ for computable positive rationals $b_1,b_2$. For $n\ge 2$ we have $\log(n+2)\le 2\sqrt{n+2}\le 3\sqrt n$. Thus one may take
+
+```math
+N_Y=\left\lceil\max\!\left\{2,\left(\frac{6b_1}{\delta}\right)^2,\frac{2b_2}{\delta}\right\}\right\rceil.
+```
+
+For $n>N_Y$, each of $3b_1\sqrt n$ and $b_2$ is less than $\delta n/2$, contradicting the inequality.
 
 It remains to account for the points where the argument did not apply. Put
 
@@ -135,11 +141,20 @@ The image is closed by properness and computable by projective elimination. Its 
 
 ## 3. Descent and termination
 
-Start with $Y=H$. At each positive-dimensional step compute $N_Y$ and $W$ by the lemma. Decompose $W$ into geometric irreducible components, extending the number field as needed. Discard components contained in $B$; on every other component the same minimality condition still applies. Repeat the construction there.
+Fix a subsequence and a subset $I$ as in Section 1. Compute a bound $C(Y)$ on indices with $y_n\in Y\setminus B$ as follows.
 
-In dimension zero the points are algebraic and can be computed directly. Their coordinate heights are bounded by a computable constant, so (1) gives a bound on $n$ without invoking Vojta's inequality. This also handles two-term sums, for which $H$ is a single point.
+1. If $Y\subseteq B$, return zero: there are no indices to check. If $\dim Y=0$, compute the points of $Y$ and an upper bound on their coordinate heights. Inequality (1) then gives a cutoff by the same linear-versus-logarithmic estimate as in Section 2, without invoking Vojta's inequality.
+2. Otherwise, apply the lemma to obtain $N_Y$ and $W$. Compute the geometric irreducible components $Y_1,\ldots,Y_t$ of $W$ and their fields of definition. Take
 
-There are finitely many components at each step, and their dimensions strictly decrease. Taking the maximum of the bounds in this finite tree bounds every $n$ with $y_n\in H\setminus B$. Repeat this for all choices of $I$ in each nonzero subsequence. Check the resulting finite ranges and the excluded polynomial roots in the original recurrence at indices $s+a+qn$. Together with the initial zeros and the progressions recorded in Section 1, this gives precisely the asserted zero set.
+   ```math
+   C(Y)=\max\{N_Y,C(Y_1),\ldots,C(Y_t)\},
+   ```
+
+   omitting components contained in $B$. Above $N_Y$ any point of $Y\setminus B$ belongs to one of the remaining components, so the maximum bounds every eligible index.
+
+The recursion terminates because each child has strictly smaller dimension and each step has finitely many children. Start it at $Y=H$, which is isomorphic to an open subset of $\mathbb A^{d-1}$ by eliminating the last coordinate. When $|I|=2$, it is a single point and the zero-dimensional step applies immediately.
+
+On a nonzero subsequence, take the maximum of the bounds $C(H)$ over all subsets $I$ (or zero if there are none). Only indices up to this bound and the previously excluded polynomial roots can be zeros. Test those indices at $s+a+qn$ in the original recurrence, since a zero of a proper subsum need not be a zero of the full sum. The zeros found by these tests and in the initial prefix form the finite set $F$; every identically zero subsequence supplies the progression $s+a+q\mathbb N$. This gives the required equality of zero sets.
 
 ## Appendix A. Lean formalization
 
@@ -166,7 +181,7 @@ OpenAI Dot helped develop the reduction to the effective truncated Vojta theorem
 3. A. M. Bravo, S. Encinas and O. Villamayor, [*A simplified proof of desingularization and applications*](https://ems.press/journals/rmi/articles/4922), Rev. Mat. Iberoam. 21 (2005), 349–458.
 4. OpenAI, [*Vojta’s conjecture and strong Bombieri–Lang*](https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/preprints/Vojtas-conjecture-and-strong-Bombieri-Lang-December-11-2026/paper.pdf), 11 December 2026.
 5. L. Alpöge, [statement archive](https://alpo.ge/statements_only.tar.gz), 7 December 2026, `SkolemProblem.lean`. See also [Rubinstein's index](https://www.math.uwaterloo.ca/~mrubinst/alpoge_41_statements/).
-6. D. Goel, [*The Skolem Problem Is Decidable in Every Finitely Generated Commutative Ring*](https://github.com/david44hello/paper_skolem-problem-commutative-rings/blob/a0dbd83483b171417f1c4e4d04b7af6666142bed/paper/Goel_skolem_commutative_rings.pdf), preprint v1.04, 14 December 2026.
+6. D. Goel, [*The Skolem Problem Is Decidable in Every Finitely Generated Commutative Ring*](https://github.com/david44hello/paper_skolem-problem-commutative-rings/blob/a0dbd83483b171417f1c4e4d04b7af6666142bed/paper/Goel_skolem_commutative_rings.pdf), preprint v1.04, 14 December 2026. See also the [Hexagon record](https://hexagonmath.org/2612.01979v1).
 7. F. Luca, J. Ouaknine and J. Worrell, [*Conjectural decidability of the Skolem problem*](https://arxiv.org/abs/2607.15510), arXiv:2607.15510 (2026).
 8. R. Dong and D. Shafrir, [*The Skolem problem in rings of positive characteristic*](https://arxiv.org/abs/2510.27603v3), arXiv:2510.27603v3 (2026).
 

@@ -1,0 +1,8 @@
+Third-party notice for lean/SkolemGeometryTraceScalar.lean
+
+Copyright 2026 Anthropic, PBC. Apache License, Version 2.0 (LICENSE-APACHE-2.0.txt).
+Local adaptation and maintenance: Naganori Yamaguchi, assisted by OpenAI Codex.
+Earlier copyright holders and authors are not replaced by Anthropic.
+Pinned NYLL source: https://github.com/n-yamaguchi-0729/NYLL/blob/62bbd45d58434d117905b0afd54fd487db8dd101/Nyll/AlgebraicCurves/Differentials/Kaehler/AlgebraTraceInvMulDerivationEqInvNormMulDerivationNorm.lean
+The copy in this repository uses a shorter module name and adds a #print axioms replay check. Source-specific notices are preserved in the Lean file.
+Preserved upstream NOTICE: ANTHROPIC-FLT-NOTICE.txt. Per-file source attribution and earlier notices are linked in the Lean header.

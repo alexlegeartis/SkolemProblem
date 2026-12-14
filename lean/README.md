@@ -1,5 +1,7 @@
 # Lean formalization
 
+[Written proof ↔ Lean](CROSSWALK.md): checked declarations and outstanding steps, in the order of the proof.
+
 - [`SkolemDecision.lean`](SkolemDecision.lean) checks the finite search given a period and a cutoff for each nonzero subsequence. Lean reports only `propext` and `Quot.sound` for `ZeroSearchCertificate.run_correct`.
 - [`SkolemSubsum.lean`](SkolemSubsum.lean) checks the exponential-term rewrite on one residue class, selection of a minimal vanishing subsum, and normalization by a nonzero term.
 

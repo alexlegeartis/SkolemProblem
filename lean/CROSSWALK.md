@@ -4,7 +4,7 @@ Source: [The Skolem Problem from Effective Vojta](../preprint/solution.md). The 
 
 | Written proof | Lean declaration or interface | Status |
 | --- | --- | --- |
-| §1, first paragraph: rational recurrence, initial segment for zero roots, expansion with polynomial factors for repeated roots | Finite recurrence input and the correctness of its exponential-polynomial expansion | **Open** |
+| §1, first paragraph: rational recurrence, initial segment for zero roots, expansion with polynomial factors for repeated roots | [`OSP.Skolem.RationalRecurrence.value_initial`, `value_recurrence`, `zeroAt_correct`](SkolemRecurrence.lean) check finite rational input and direct evaluation. The initial zero-root segment and exponential-polynomial expansion are still open. | **Partial** |
 | §1, first paragraph: split into residue classes and group roots with root-of-unity quotients | [`OSP.Skolem.restrict_exponential_term`](SkolemSubsum.lean) rewrites a single term on a residue class. Computing the period, grouping terms and detecting identically zero subsequences remain to be done. | **Partial** |
 | §1, second paragraph: choose a minimal nonempty vanishing subsum | [`OSP.Skolem.exists_minimal_zero_subsum`](SkolemSubsum.lean) | **Checked** |
 | §1, final paragraph: normalize the subsum by a nonzero term; land in the torus hyperplane outside all proper subsum loci | [`OSP.Skolem.normalize_zero_subsum`](SkolemSubsum.lean) checks division. Constructing the point and proving membership in the open locus remain to be done. | **Partial** |

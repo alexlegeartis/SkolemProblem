@@ -2,6 +2,8 @@
 
 This is the mathematical route for the implementation, not a claim that Lean already checks the whole proof. In particular, names from Mathlib and OpenAI below indicate available building blocks; the glue the sketch describes still has to be implemented.
 
+The current implementation route is [the 14 December revised plan](IMPLEMENTATION_ROUTE.md). It simplifies the height comparison and the proof that exceptional descent terminates. The older route below is retained as a fallback.
+
 ## 1. Fix the coefficient field once
 
 First remove the transient part from zero roots. Enumerate **complete tuples**, not fields followed by a possibly nonterminating root search. A tuple consists of a monic integer polynomial `m` of positive degree, reduced rational-coordinate vectors `r_i` modulo `m`, and positive multiplicities `e_i`. Clear rational denominators in the finite encoding only; the characteristic polynomial itself stays monic over ℚ.

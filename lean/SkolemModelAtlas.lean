@@ -860,6 +860,247 @@ private theorem atlas_presentation_of_etale (hα : c.Represents α) {d : ℕ}
 
 end LocalPresentation
 
+section ChartLifts
+
+open OAI.NumberTheory.Transcendence.Geo.SectionCoordinates
+
+/-- The two changes of variables are obtained by lifting finitely many
+coordinates. The coefficient homomorphism is specified separately. -/
+private lemma atlas_lift_polynomial {R A B : Type} [CommRing R] [CommRing A] [CommRing B]
+    {σ : Type} (f : MvPolynomial σ R →+* A) (h : B →+* A) (surj : Function.Surjective h)
+    (a : R →+* B) (constant : ∀ t, h (a t) = f (MvPolynomial.C t)) :
+    ∃ r : MvPolynomial σ R →+* B, h.comp r = f := by
+  choose v hv using fun i : σ => surj (f (MvPolynomial.X i))
+  refine ⟨MvPolynomial.eval₂Hom a v, ?_⟩
+  apply MvPolynomial.ringHom_ext
+  · intro b
+    rw [RingHom.comp_apply, MvPolynomial.eval₂Hom_C]
+    exact constant b
+  · intro i
+    rw [RingHom.comp_apply, MvPolynomial.eval₂Hom_X']
+    exact hv i
+
+variable {K : Type} [Field K] [NumberField K] [DecidableEq K]
+    {X : Scheme.{0}} {π : X ⟶ Sp K} {P : Patch π} {q : EqPatch} {α : K} {c : Coeff}
+
+set_option backward.isDefEq.respectTransparency false in
+set_option maxHeartbeats 1200000 in
+/-- The actual étale coordinate ring gives a successful full chart.
+Lift coordinates through the surjections in both directions. The kernel
+of the submersive presentation verifies the second round-trip exactly
+modulo its relations, including the inverse of the determinant. -/
+theorem exists_atlas_chart_of_etale (hα : c.Represents α) (hq : q.Encodes α P)
+    {d : ℕ} (z : Fin d → Γ(X, P.U)) (ht : (MvPolynomial.eval₂Hom (scalar π P.U) z).Etale) :
+    ∃ (a : AtlasChart P q α) (e : Fin d ↪ Fin a.d), ∀ i, a.z (e i) = z i := by
+  let R := MvPolynomial (Fin d) K
+  let : Algebra R Γ(X, P.U) := (MvPolynomial.eval₂Hom (scalar π P.U) z).toAlgebra
+  have : Algebra.Etale R Γ(X, P.U) := ht
+  have : _root_.IsReduced Γ(X, P.U) :=
+    OAI.NumberTheory.Transcendence.isReduced_of_smooth R Γ(X, P.U)
+  obtain ⟨n, H, p, hp⟩ := atlas_presentation_of_etale (d := d) (A := Γ(X, P.U)) hα
+  let I := atlasIdeal n d α H
+  let f : AtlasRing K n d →+* Γ(X, P.U) :=
+    (MvPolynomial.aeval (R := MvPolynomial (Fin d) K) p.val).toRingHom
+  have surj : Function.Surjective f := p.aeval_val_surjective
+  have hker : RingHom.ker f = I := by
+    refine (show RingHom.ker f = p.ker from p.ker_eq_ker_aeval_val.symm).trans ?_
+    unfold I atlasIdeal
+    rw [← hp]
+    exact p.span_range_relation_eq_ker.symm
+  have fC (r : MvPolynomial (Fin d) K) :
+      f (MvPolynomial.C r) = MvPolynomial.eval₂Hom (scalar π P.U) z r := by
+    change MvPolynomial.aeval (R := MvPolynomial (Fin d) K) p.val (MvPolynomial.C r) = _
+    rw [MvPolynomial.aeval_C]
+    rfl
+  have base (b : K) : f (MvPolynomial.C (MvPolynomial.C b)) = scalar π P.U b := by
+    rw [fC, MvPolynomial.eval₂Hom_C]
+  obtain ⟨liftC, hliftC⟩ := atlas_lift_polynomial (f.comp MvPolynomial.C)
+    P.substitution P.substitution_surjective MvPolynomial.C (fun b => by
+      rw [RingHom.comp_apply, base, Patch.substitution, MvPolynomial.eval₂Hom_C])
+  obtain ⟨toPatch, htP⟩ := atlas_lift_polynomial f P.substitution P.substitution_surjective
+    liftC (RingHom.congr_fun hliftC)
+  obtain ⟨fromPatch, hfP⟩ := atlas_lift_polynomial P.substitution f surj
+    (MvPolynomial.C.comp MvPolynomial.C) (fun b => by
+      rw [RingHom.comp_apply, base, Patch.substitution, MvPolynomial.eval₂Hom_C])
+  let m : Fin H.length ↪ Fin n := ⟨p.map, p.map_inj⟩
+  let det : AtlasRing K n d := (atlasPresentation n d α H m).jacobiMatrix.det
+  have hdet : IsUnit (f det) := by
+    have mat : (atlasPresentation n d α H m).jacobiMatrix = p.jacobiMatrix := by
+      ext i j : 1
+      rw [Algebra.PreSubmersivePresentation.jacobiMatrix_apply,
+        Algebra.PreSubmersivePresentation.jacobiMatrix_apply, hp]
+      rfl
+    have hj := p.jacobian_isUnit
+    rw [Algebra.PreSubmersivePresentation.jacobian_eq_jacobiMatrix_det, p.algebraMap_apply] at hj
+    unfold det
+    rw [mat]
+    exact hj
+  obtain ⟨b, hb⟩ := hdet.exists_right_inv
+  obtain ⟨u, rfl⟩ := surj b
+  obtain ⟨rows, hr⟩ := atlas_refl_check hα (n+d) H
+  have hjac : det * u - 1 ∈ I := by
+    rw [← hker, RingHom.mem_ker, map_sub, map_mul, map_one, hb, sub_self]
+  have orig : ∀ p ∈ q.2, fromPatch (p.val α P.n) ∈ I := by
+    intro b hb
+    rw [← hker, RingHom.mem_ker, ← RingHom.comp_apply, hfP]
+    exact portal_equations_vanish hq b hb
+  have image : ∀ j, P.substitution (toPatch (atlasEquations n d α H j)) = 0 := by
+    intro j
+    rw [← RingHom.comp_apply, htP, ← RingHom.mem_ker, hker]
+    exact Ideal.mem_span_range_self
+  have left : (P.substitution.comp toPatch).comp fromPatch = P.substitution := by rw [htP, hfP]
+  have right : ((Ideal.Quotient.mk I).comp fromPatch).comp toPatch = Ideal.Quotient.mk I := by
+    apply RingHom.ext
+    intro t
+    rw [RingHom.comp_apply, RingHom.comp_apply, Ideal.Quotient.eq, ← hker,
+      RingHom.mem_ker, map_sub, sub_eq_zero]
+    exact (RingHom.congr_fun hfP _).trans (RingHom.congr_fun htP _)
+  have hbase : ∀ b : K, P.substitution (toPatch (MvPolynomial.C (MvPolynomial.C b))) =
+      scalar π P.U b := by
+    intro b
+    rw [← RingHom.comp_apply, htP, base]
+  let a : AtlasChart P q α :=
+    ⟨n, d, H, H, rows, rows, hr, hr, m, u, hjac, toPatch, fromPatch,
+      orig, image, left, right, hbase⟩
+  refine ⟨a, ⟨id, Function.injective_id⟩, ?_⟩
+  intro i
+  change P.substitution (toPatch (MvPolynomial.C (MvPolynomial.X i))) = _
+  rw [← RingHom.comp_apply, htP, fC, MvPolynomial.eval₂Hom_X']
+
+variable {ι : Type} {D : ι → X.IdealSheafData}
+
+private theorem atlas_mark_code (hα : c.Represents α) (hq : q.Encodes α P)
+    (a : AtlasChart P q α) (t : Γ(X, P.U)) :
+    ∃ L : List Poly, (atlasIdeal a.n a.d α L).map (P.substitution.comp a.toPatch) =
+      Ideal.span {t} := by
+  obtain ⟨r, hr⟩ := (a.kernel hq).1 t
+  obtain ⟨p, hp⟩ := atlasPolynomial_surjective hα a.n a.d r
+  refine ⟨[p], ?_⟩
+  have heq : Set.range (atlasEquations a.n a.d α [p]) = {r} := by
+    apply Set.range_eq_singleton
+    intro i
+    have hi : i = 0 := Fin.eq_zero i
+    subst i
+    exact hp
+  rw [atlasIdeal, heq, Ideal.map_span, Set.image_singleton, hr]
+
+/-- Reindex the active components and encode both active and inactive
+ideals by finite lists. No index of one component can be reused by another. -/
+theorem exists_atlas_components (hα : c.Represents α) (hq : q.Encodes α P)
+    (a : AtlasChart P q α) {x : X} (f : Scheme.Hom.active x D ↪ Fin a.d)
+    (hon : ∀ i : Scheme.Hom.active x D,
+      (D i).ideal ⟨P.U, P.aff⟩ = Ideal.span {a.z (f i)})
+    (hoff : ∀ i, x ∉ (D i).support → (D i).ideal ⟨P.U, P.aff⟩ = ⊤) :
+    Nonempty (AtlasComponents a D) := by
+  classical
+  let slot : ι → Option (Fin a.d) := fun i =>
+    if h : x ∈ (D i).support then some (f ⟨i, h⟩) else none
+  have distinct : ∀ i j k, slot i = some k → slot j = some k → i = j := by
+    intro i j k hi hj
+    by_cases h : x ∈ (D i).support
+    · by_cases h' : x ∈ (D j).support
+      · have hv : f ⟨i,h⟩ = f ⟨j,h'⟩ := by
+          simpa only [slot, dite_eq_left h, dite_eq_left h', Option.some.injEq] using hi.trans hj.symm
+        exact congrArg Subtype.val (f.injective hv)
+      · simp [slot, h'] at hj
+    · simp [slot, h] at hi
+  let t (i : ι) := (slot i).elim 1 a.z
+  have actual (i : ι) : (D i).ideal ⟨P.U, P.aff⟩ = Ideal.span {t i} := by
+    by_cases h : x ∈ (D i).support
+    · simpa [t, slot, h] using hon ⟨i,h⟩
+    · simp [t, slot, h, hoff i h]
+  have unit (i : ι) : Ideal.span {t i} =
+      (slot i).elim ⊤ (fun k => Ideal.span {a.z k}) := by
+    unfold t
+    cases slot i <;> simp
+  choose L hL using fun i => atlas_mark_code hα hq a (t i)
+  choose rows check using fun i => atlas_refl_check hα (a.n+a.d) (L i)
+  exact ⟨⟨slot, distinct, L, L, rows, rows,
+    fun i => (actual i).trans (hL i).symm, fun i => (hL i).trans (unit i), check, check⟩⟩
+
+/-- Completeness on the fixed embedded scheme. Any actual SNC boundary
+admits the same finite full charts and checked cover used for soundness. -/
+theorem exists_checkedAtlas (hα : c.Represents α)
+    {e : ProjectiveEmbedding π} {Q : EqProjective} (h : Q.Encodes α e)
+    (hs : π.SNC D) : Nonempty (CheckedAtlas e Q α D) := by
+  apply exists_checkedAtlas_of_local hα h
+  intro i x hx
+  obtain ⟨g, hg, d, z, r, ht, hon, hoff⟩ := exists_portal_etale hα hx (hs.sncAt x)
+  have hq := portal_encodes (h.chart i) g
+  obtain ⟨a, v, hv⟩ := exists_atlas_chart_of_etale hα hq z ht
+  refine ⟨g, hg, a, exists_atlas_components hα hq a (r.trans v) ?_ hoff⟩
+  intro j
+  exact (hon j).trans (congrArg (fun u => Ideal.span {u}) (hv (r j)).symm)
+
+/-- The finite atlas criterion is equivalent to the genuine geometric
+condition, without changing the encoded projective embedding. -/
+theorem checkedAtlas_iff_snc [Finite ι] [LocallyOfFiniteType π] (hα : c.Represents α)
+    {e : ProjectiveEmbedding π} {Q : EqProjective} (h : Q.Encodes α e) :
+    Nonempty (CheckedAtlas e Q α D) ↔ π.SNC D :=
+  ⟨fun ⟨a⟩ => checkedAtlas_snc a, exists_checkedAtlas hα h⟩
+
+/-- The form used by a resolution whose boundary is given as a closed set.
+Use the actual components provided by the geometric SNC theorem. -/
+theorem exists_checkedAtlas_of_support (hα : c.Represents α)
+    {e : ProjectiveEmbedding π} {Q : EqProjective} (h : Q.Encodes α e)
+    {S : Set X} (hs : OAI.NumberTheory.Vojta.Geometry.SNC π S) :
+    ∃ (J : Type) (B : J → X.IdealSheafData), Finite J ∧
+      Nonempty (CheckedAtlas e Q α B) ∧ atlasSupport B = S ∧ atlasBoundary B = vanishing S := by
+  obtain ⟨J, B, hB, he⟩ := hs
+  have eq : atlasSupport B = S := Set.ext fun x => (he x).symm
+  exact ⟨J, B, hB.finite, exists_checkedAtlas hα h hB, eq, congrArg vanishing eq⟩
+
+end ChartLifts
+
+section Guards
+
+/-- A point satisfying the retained relations but failing one omitted
+relation rules out *every* proposed matrix of Bézout coefficients. -/
+theorem reject_incomplete_atlas_relations {K : Type} [Field K] [DecidableEq K] [CharZero K]
+    {n : ℕ} (α : K) (v : Fin n → K) (G H : List Poly) (p : Poly)
+    (hp : p ∈ G) (hv : p.eval α (List.ofFn v) ≠ 0)
+    (h : ∀ q ∈ H, q.eval α (List.ofFn v) = 0) (rows : List (List Poly)) :
+    checkIdealContainment n α G H rows = false := by
+  have hev (b : Poly) : b.eval α (List.ofFn v) =
+      MvPolynomial.aeval (R := K) v (b.val α n) := b.eval_ofFn α v
+  apply Bool.eq_false_iff.mpr
+  intro ha
+  have hc := checkIdealContainment_sound n α G H rows ha
+  have hk : Ideal.span (Set.range fun i : Fin H.length => H[i].val α n) ≤
+      RingHom.ker (MvPolynomial.aeval (R := K) v) := by
+    apply Ideal.span_le.mpr
+    rintro _ ⟨i, rfl⟩
+    change MvPolynomial.aeval (R := K) v (H[i].val α n) = 0
+    rw [← hev]
+    exact h _ (List.getElem_mem ..)
+  obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hp
+  apply hv
+  rw [hev]
+  exact hk (hc (Ideal.subset_span ⟨⟨i, hi⟩, rfl⟩))
+
+/-- Regression test: keeping just x is not a full presentation of
+(x,y²), regardless of which row coefficients one volunteers. -/
+theorem reject_dropped_square (rows : List (List Poly)) :
+    checkIdealContainment 2 (0 : ℚ)
+      [Poly.X 0, (Poly.X 1).mulX 1] [Poly.X 0] rows = false := by
+  let v : Fin 2 → ℚ := ![0,1]
+  apply reject_incomplete_atlas_relations 0 v _ _ ((Poly.X 1).mulX 1) (by simp)
+  · simp [v, Poly.eval_mulX, Poly.eval_X]
+  · simp [v, Poly.eval_X]
+
+theorem reject_zero_portal {F : Type} [Field F] (β : F) (q : EqPatch)
+    (xs : List F) (u : F) : ¬(portalCode q []).Holds β (xs ++ [u]) := by
+  simp [portalCode_holds, Poly.eval_nil]
+
+end Guards
+
+#print axioms reject_zero_portal
+#print axioms reject_dropped_square
+#print axioms exists_atlas_chart_of_etale
+#print axioms exists_atlas_components
+#print axioms exists_checkedAtlas
+#print axioms checkedAtlas_iff_snc
+#print axioms exists_checkedAtlas_of_support
 #print axioms portal_equations_vanish
 #print axioms atlas_presentation_of_etale
 #print axioms exists_portal_etale

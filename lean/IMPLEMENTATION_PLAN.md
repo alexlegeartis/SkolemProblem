@@ -1,6 +1,6 @@
 # Skolem in Lean: implementation plan
 
-This is a build plan, not a claim that the proof is formalized. The working mathematical argument is [solution.md](../preprint/solution.md). [CROSSWALK.md](CROSSWALK.md) maps that argument to declarations already checked. Keep those roles separate: a proposed declaration below is not evidence that it exists.
+This is a build plan, not a claim that the proof is formalized. The working mathematical argument is [solution.md](../preprint/solution.md). Read [PROOF_SKETCH.md](PROOF_SKETCH.md) for the finite-witness route and the arguments behind the engineering milestones. [CROSSWALK.md](CROSSWALK.md) maps that argument to declarations already checked. Keep those roles separate: a proposed declaration below is not evidence that it exists.
 
 ## What the final artifact must prove
 
@@ -29,15 +29,11 @@ For invalid inputs, divergence is permitted in this specification. Alternatively
 
 **Second test:** the initial four-term component is a projective plane with four coordinate hyperplanes restricted to it: `z₀ z₁ z₂ (z₀+z₁+z₂)=0`. Check pairwise crossings and `K+D ≃ O(1)`, then reuse the packet code. A recurrence fixture is `2^n+3^n+5^n−10`, with the only zero at 1. Unlike the line, this test needs to handle an arbitrary nonzero polynomial in two chart coordinates; it does **not** establish the general descending step by itself.
 
-## 2. Decide the coefficient-field architecture before building all the models
+## 2. Fix one coefficient field for the main route
 
-**Preferred test:** geometric varieties and descendants over ℚ, while orbit points and recurrence coefficients live in a finite number field K. The actual solver requires `IsIntegral`, not geometric integrality. Set its degree bound to `[K:ℚ]`. Prove for the *actual* `FieldOfDefinition` and contact definitions, not for an analogous height:
+Use the single splitting field K from the recurrence throughout. Geometric models and children are integral over K; geometric components only occur in the existence argument over the algebraic closure. They are conjugate, and the needed global section descends by the kernel description on a finite affine cover and exactness of scalar extension. Consequently no field arithmetic changes during descent. Points on the good open are K-rational. The exact degree-one specialization, primitive-coordinate graph–Segre contact calculation and height comparison are spelled out in [the proof sketch](PROOF_SKETCH.md), §2.
 
-- The normalized logarithmic discriminant of a field of definition inside K is bounded by one finite, computable envelope for K. Use the discriminant tower formula in the solver’s normalization.
-- All places above a good rational prime avoid the boundary for the orbit. At a remaining rational prime the sum of the normalized weights above that prime is at most `log p`; the primes from the polynomial factors are covered by their norms, giving a computable `O(log(n+2))` bound.
-- For a ℚ-integral component, show that after geometric base change every component which must be retained lies in the nondegenerate locus generically. In particular, justify this using conjugacy of the geometric components for the integral characteristic-zero input. Prove log-canonical bigness there and descend the required global section by base change. Do not infer bigness over ℚ merely from the presence of one good geometric component.
-
-**Decision rule:** switch the main path to ℚ models only when these inequalities and the descent of bigness have precise Lean statements and a validated proof route. The fallback is the existing K-rational specialization (`F = ⊥`, degree one), with certified coefficient-field extensions on descendants. The other modules below use a parameterized code format and do not need to wait for this decision.
+Keeping every geometric equation over ℚ with higher-degree points is a possible later simplification, not a prerequisite. It would require the degree bound and the discriminant/finite-place comparisons in the solver's normalization. Do not interrupt the fixed-K implementation for that optimization.
 
 ## 3. Make one local step a finite certificate
 
@@ -89,7 +85,7 @@ Proposed node format: a code for the locus; accepted local data plus an executio
 | 1 | Actual ℙ¹ packet and solver composition | A checked theorem uses the returned cut and covers both branches; P¹ geometry and finite input are real. |
 | 2a | Global model certificate, in parallel | One augmented Jacobian certificate produces actual `SNCAt`; then prove the checker complete for the supported templates, including a nonempty patch. |
 | 2b | Finite descent tree checker, in parallel | Reject invalid trace, missing denominator, and uncovered bad locus. Prove soundness and then completeness with §3.1, not by assuming an existing tree. |
-| 2c | ℚ-vs-K normalization decision, in parallel | Actual height, contact and discriminant types match; decide which route can be carried through. |
+| 2c | fixed-K normalization, in parallel | Actual degree-one height, contact and discriminant types match; no field change across components. |
 | 3 | General recurrence + integration | General certificate producer and exact finite/periodic zero-set theorem are assembled with no new assumptions. |
 
 Recommended fixtures: zero on all indices; a recurrence with a nonempty discarded prefix; the repeated-root mode n·2ⁿ; the parity pattern (−1)ⁿ−1; and a nonsplit recurrence such as uₙ₊₂ = uₙ₊₁ + uₙ with rational initial values. Each fixture must exercise the corresponding input and output codes, not only an auxiliary identity.

@@ -1,0 +1,67 @@
+## Abstract
+
+We derive decidability of the Skolem problem for rational linear recurrence sequences from OpenAI's effective truncated Vojta theorem. A zero of the sequence gives a vanishing sum of exponential-polynomial terms. Ratios of the terms have height linear in the index, but their polynomial factors contribute only logarithmically to the truncated count. At a minimal vanishing sum there is no positive-dimensional torus stabilizer. The Vojta inequality therefore bounds the index away from a computable proper closed set. Repeating on its components gives a terminating algorithm, including for repeated characteristic roots.
+
+Alpöge and an unnamed collaborator previously announced results implying decidability of the Skolem problem on 7 December 2026 [5]. We independently derive decidability from OpenAI's effective truncated Vojta theorem [4, Theorem A], without using the unpublished proof behind that announcement. We obtain a computable cutoff for each input, not the explicit bound stated in Alpöge's release.
+
+## Theorem
+
+**The Skolem problem is decidable for rational linear recurrence sequences.** More precisely, the zero set can be computed as the union of finitely many arithmetic progressions and a finite set.
+
+## 1. Minimal vanishing sums
+
+Factor the characteristic polynomial over a number field. Check the finite initial segment affected by zero characteristic roots. Group the remaining roots by whether their quotient is a root of unity. By passing to finitely many residue classes of the index, using a common multiple of the orders of those quotients, combine terms in each group. This standard effective reduction [1, §1] leaves exponential polynomials of the form
+\[
+ u_n=\sum_{i=1}^{k}P_i(n)\alpha_i^n,
+\]
+where the $P_i$ are nonzero and the nonzero $\alpha_i$ have no root-of-unity quotients for distinct indices. An identically zero subsequence contributes an arithmetic progression. For any other subsequence, check the finitely many nonnegative integer roots of the $P_i$ separately.
+
+Fix a subset $I$ of at least two terms and an index $j\in I$. We will bound the indices for which the sum over $I$ vanishes and no proper nonempty subsum over $I$ vanishes. Every zero of the full sequence has at least one such subset. An index found from a proper subset is tested against the full sum.
+
+For $i\in I\setminus{j}$ set
+\[
+ y_{n,i}=\frac{P_i(n)}{P_j(n)}\left(\frac{\alpha_i}{\alpha_j}\right)^n .
+\]
+Let $T=(\mathbb G_m)^{|I|-1}$, let $H\subseteq T$ have equation $1+\sum_i y_i=0$, and let $B\subset H$ be the union of the loci where a proper nonempty subsum of $1,y_1,\ldots,y_{|I|-1}$ vanishes. The indices of interest have $y_n\in H\setminus B$.
+
+## 2. A height bound on each component
+
+Let $Y$ be a closed geometrically irreducible subvariety of $H$ not contained in $B$. Its stabilizer in $T$ is finite. Otherwise the identity component $G$ of the stabilizer would be a positive-dimensional subtorus. For $y\in Y$, the equation of $H$ holds on $yG$. The coordinate characters of $G$, together with the trivial character for the term $1$, divide the terms of this equation into at least two distinct character classes. Indeed, if all characters were trivial, $G$ would be trivial. Linear independence of distinct characters forces the sum in each class to vanish separately. This puts every $y\in Y$ in $B$, a contradiction. By Abramovich [2, Theorem 3], $Y$ is of log general type.
+
+Work over a number field $K$ containing the original data and a field of definition of $Y$. Let $P=(\mathbb P^1)^{|I|-1}$ and resolve the closure of $Y$ in $P$ to obtain a smooth projective $X$ with a proper morphism $\pi:X\to P$, an isomorphism over a nonempty open subset $U$ of $Y$. Resolve the inverse image of the toric boundary as well, so $D=(\pi^{-1}(P\setminus T))_{\mathrm{red}}$ is a normal crossings divisor. These operations are effective in characteristic zero [3]. The open variety $X\setminus D$ resolves $Y$, and $L=K_X+D$ is big. Exceptional divisors lying over the interior of $Y$ are not added to $D$.
+
+Take the ample line bundle $A=H_X\otimes\pi^*\mathcal O(1,\ldots,1)$, where $H_X$ is very ample. Search for $m\ge1$ and a nonzero section of $L^{\otimes m}\otimes A^{-1}$. Bigness guarantees termination. For its effective divisor $E$, we have $m h_L\ge h_A-O(1)$ outside $E$. The comparison constant can be computed: use generating sections for the height presentations and the homogeneous ideal identities in [4, the lemma “Height comparisons”]. For the lower bound on $h_E$, enlarge a generating list for a generated twist of $\mathcal O(E)$ by the defining section of $E$ times the generators of the twist. Off $E$, this sublist has exactly the height of the twist. Taking the maximum over the enlarged list can only increase the height.
+
+For $y_n\in U(K)$ let $x_n$ be its lift to $X(K)$. Apart from a fixed, computable set of primes, the $\alpha_i$ are units and the coefficients of the polynomials can be taken integral after multiplication by one common nonzero integer. At every such prime not dividing any of the scaled values $P_i(n)$, all coordinates of $y_n$ reduce to units. Reduction commutes with the proper model of $\pi$ away from a computable finite set of primes [4, “Height comparisons”]. Thus the lift does not meet $D$ there. The sum of log norms of primes dividing each nonzero integral polynomial value is bounded by the log absolute norm of that value, which is $O(\log(n+2))$ with computable constants. This follows by bounding the absolute value of the polynomial at every embedding of $K$. In particular
+\[
+ N_S^{(1)}(D,x_n)\le a_1\log(n+2)+a_2
+\]
+for computable $a_1,a_2$.
+
+Now apply [4, Theorem A] with degree bound one and $\epsilon=1/(2m)$. The theorem computes a proper closed set $Z\subset X$ and an additive constant. The discriminant contribution is fixed because the lifts are $K$-rational. Combining the inequality with $m h_L\ge h_A-O(1)$ shows that, for $x_n\notin Z\cup E$,
+\[
+ h_A(x_n)\le b_1\log(n+2)+b_2 .
+\]
+All constants here are computable for the component. Use the tensor product presentation of $A$ so $h_A\ge h(y_{n,i})$ for each coordinate. On the other hand, for any fixed $i\ne j$,
+\[
+ h(y_{n,i}) \ge n h(\alpha_i/\alpha_j)-h(P_i(n)/P_j(n)).
+\]
+The coefficient of $n$ is computably positive by Kronecker's theorem, and the term subtracted is $O(\log(n+2))$ with computable constants. This gives a computable cutoff in $n$ on the complement of the exceptional sets.
+
+## 3. Descent and termination
+
+The indices not bounded on the open part above have $y_n$ in
+\[
+ (Y\setminus U) \cup \bigl(Y\cap\pi(Z\cup\operatorname{Supp} E)\bigr).
+\]
+This is a computable proper closed subset of $Y$: the image is closed by properness, can be computed by projective elimination, and has smaller dimension than $Y$. Compute its geometric irreducible components, pass to finite fields of definition as needed, and discard those contained in $B$. Apply the same argument to each remaining component. Dimension strictly decreases. In dimension zero, compute the finite set of algebraic points and bound their heights directly. The same lower bound for $h(y_{n,i})$ again gives a cutoff.
+
+Starting at $H$ and taking the maximum cutoff over the finitely many branches and subsums bounds all candidate indices. Checking those terms in the original recurrence yields the finite zero set on each nonzero subsequence. The identically zero subsequences and the initial exceptions account for the rest. No computation of a canonical exceptional locus or a uniform bound over all inputs is needed.
+
+## References
+
+1. T. Skolem, “Ein Verfahren zur Behandlung gewisser exponentialer Gleichungen,” 1934. For the effective reduction to nondegenerate subsequences and the classical status, see F. Luca, J. Ouaknine and J. Worrell, [*Conjectural Decidability of the Skolem Problem*](https://arxiv.org/abs/2607.15510), §1 and reference 31.
+2. D. Abramovich, [*Subvarieties of semiabelian varieties*](https://www.numdam.org/item/CM_1994__90_1_37_0/), Compositio Math. 90 (1994), 37–52, Theorem 3.
+3. A. M. Bravo, S. Encinas and O. Villamayor, [*A Simplified Proof of Desingularization and Applications*](https://ems.press/journals/rmi/articles/4922), Rev. Mat. Iberoam. 21 (2005), 349–458.
+4. OpenAI, [*Vojta’s conjecture and strong Bombieri–Lang*](https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/preprints/Vojtas-conjecture-and-strong-Bombieri-Lang-December-11-2026/paper.pdf), 11 December 2026, Theorem A and the lemma “Height comparisons.”
+5. L. Alpöge, [statement archive](https://alpo.ge/statements_only.tar.gz), 7 December 2026, `SkolemProblem.lean`. See [Rubinstein’s index](https://www.math.uwaterloo.ca/~mrubinst/alpoge_41_statements/) for the statement and the scope of the release.

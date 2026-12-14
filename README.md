@@ -2,13 +2,15 @@
 
 **Result.** Given a linear recurrence with rational coefficients and rational initial values, it is decidable whether any term is zero. The argument computes the entire zero set as a finite union of arithmetic progressions and a finite set.
 
-This repository contains the written proof via reduction to Theorem A of [OpenAI’s effective truncated Vojta theorem](https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/preprints/Vojtas-conjecture-and-strong-Bombieri-Lang-December-11-2026/paper.pdf) and the Lean work in progress. The full Skolem reduction is not yet verified in Lean.
+This repository contains the written proof via reduction to Theorem A of [OpenAI’s effective truncated Vojta theorem](https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/preprints/Vojtas-conjecture-and-strong-Bombieri-Lang-December-11-2026/paper.pdf) and its Lean formalization. The [final Lean module](lean/SkolemConcreteZeroSet.lean) proves computability and correctness both for the full zero set and for the yes/no decision.
 
 ## From the announcement to the written proof
 
 - **7 December 2026.** Levent Alpöge and an unnamed collaborator [released Lean statements](https://www.math.uwaterloo.ca/~mrubinst/alpoge_41_statements/) of results implying Skolem decidability. The archive did not include their proofs.
 - **11 December 2026.** OpenAI published the effective truncated Vojta theorem, including a [Lean formalization of the effective solver](https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/OAI/NumberTheory/EffectiveVojta/Main.lean).
 - **14 December 2026.** We published an [independent derivation of Skolem decidability](https://opensmallproblems.github.io/notes/skolem-effective-vojta/) from OpenAI’s theorem without using the unpublished proof behind the announcement. It gives a computable cutoff for each input but not the explicit bound in Alpöge’s release.
+
+- **14 December 2026.** The full reduction passed Lean in the pinned environment at [`6f6568d`](https://github.com/alexlegeartis/SkolemProblem/commit/6f6568d1200bfedeb68ecbe658503c4bf043b0d6). The four final declarations use only the standard Lean axioms `propext`, `Classical.choice`, and `Quot.sound`.
 
 ## Read and reproduce
 

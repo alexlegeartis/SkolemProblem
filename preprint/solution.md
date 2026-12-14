@@ -1,6 +1,4 @@
 **Alexey Kravatskiy**  
-MIRIAI (Moscow Independent Research Institute of Artificial Intelligence), Moscow, Russia  
-[kravatskii.a@miriai.org](mailto:kravatskii.a@miriai.org)
 
 ## Abstract
 
@@ -98,3 +96,6 @@ OpenAI Dot helped develop the reduction to OpenAI’s effective truncated Vojta 
 4. OpenAI, [*Vojta’s conjecture and strong Bombieri–Lang*](https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/preprints/Vojtas-conjecture-and-strong-Bombieri-Lang-December-11-2026/paper.pdf), 11 December 2026.
 5. L. Alpöge, [statement archive](https://alpo.ge/statements_only.tar.gz), 7 December 2026, `SkolemProblem.lean`. See [Rubinstein’s index](https://www.math.uwaterloo.ca/~mrubinst/alpoge_41_statements/) for the statement and the scope of the release.
 6. Dave Goel, [*The Skolem Problem Is Decidable in Every Finitely Generated Commutative Ring*](https://github.com/david44hello/paper_skolem-problem-commutative-rings/blob/a0dbd83483b171417f1c4e4d04b7af6666142bed/paper/Goel_skolem_commutative_rings.pdf), preprint v1.04, 14 December 2026.
+
+MIRIAI (Moscow Independent Research Institute of Artificial Intelligence), Moscow, Russia  
+*Email address:* [kravatskii.a@miriai.org](mailto:kravatskii.a@miriai.org)

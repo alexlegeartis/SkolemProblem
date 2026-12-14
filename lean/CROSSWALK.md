@@ -107,6 +107,7 @@ When a step is verified, link its exact declaration from this table and record i
 - [`GeometryData.check`](SkolemModelGeometryCheck.lean) combines the executable geometry rows over a field implementation and validates the matched portal including its exact pivot and equations; the converse supplies successful rows for each eligible prime. It does not yet certify the specified height packet or prove primitive recursiveness of the combined gate.
 
 - [`HeightFractions.check_iff`, `HeightFractions.exists_of_ratios`](SkolemModelHeightFractions.lean) check and construct shared inverse registers for height coordinate ratios on the selected portal. They are not yet the exact transfer certificate for the entire solver height packet.
+- [`HeightRow.eval_polynomial`, `HeightRow.bounds`, `HeightRow.relation_bounds`](SkolemModelHeightSparse.lean) interpret literal sparse rows as integral polynomials and bound their height coefficients directly from the encoded rows, including possible repeated monomials and cancellation. The chart-transfer checker and its connection to the full solver input remain separate.
 
 - [`ProjectiveGraph.integral_iff_checkNat`, `WireAtlas.exists_checkNat_iff`](SkolemIntegralCodec.lean) give executable natural-number decoders for the integrality and atlas certificates, with both soundness and existence of accepted encodings. This verifies the coding step, not primitive-recursive closure of the whole model gate.
 

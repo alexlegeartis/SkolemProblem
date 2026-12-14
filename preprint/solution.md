@@ -1,3 +1,7 @@
+**Alexey Kravatskiy**  
+MIRIAI (Moscow Independent Research Institute of Artificial Intelligence), Moscow, Russia  
+[kravatskii.a@miriai.org](mailto:kravatskii.a@miriai.org)
+
 ## Abstract
 
 We derive decidability of the Skolem problem for rational linear recurrence sequences from OpenAI's effective truncated Vojta theorem. A zero of the sequence gives a vanishing sum of exponential-polynomial terms. Ratios of the terms have height linear in the index, but their polynomial factors contribute only logarithmically to the truncated count. At a minimal vanishing sum there is no positive-dimensional torus stabilizer. The Vojta inequality therefore bounds the index away from a computable proper closed set. Repeating on its components gives a terminating algorithm, including for repeated characteristic roots.

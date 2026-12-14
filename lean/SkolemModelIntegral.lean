@@ -1,3 +1,14 @@
+import Mathlib.RingTheory.RingHom.Smooth
+import Mathlib.RingTheory.Smooth.Flat
+import SkolemAtlasRows
+import Mathlib.RingTheory.Polynomial.Basic
+import Mathlib.FieldTheory.Minpoly.Field
+import Mathlib.RingTheory.Extension.Presentation.Basic
+import Mathlib.Algebra.Algebra.Hom.Rat
+import OAI.NumberTheory.EffectiveVojta.HomogeneousExceptionalEquation
+import OAI.NumberTheory.EffectiveVojta.Patch.CoordinateRing
+import OAI.NumberTheory.EffectiveVojta.Patch.PrincipalOpens
+import OAI.NumberTheory.Transcendence.Geo.Point.Residue
 import Mathlib.RingTheory.Etale.Field
 import Mathlib.RingTheory.MvPolynomial.Localization
 import Mathlib.RingTheory.Localization.Integral
@@ -821,5 +832,1116 @@ end RealizedModel
 #print axioms dense_graph_basicOpen
 #print axioms dense_graph_of_cover
 #print axioms integral_graph_of_dense
+
+namespace GraphPresentation
+noncomputable section
+open MvPolynomial
+
+abbrev Poly (n : ℕ) := MvPolynomial (Fin n) ℚ
+
+/-- Two substitutions between presentations, with ideal membership
+multipliers for the defining equations and for the two composites. -/
+structure IsoRows (n m k l : ℕ) where
+  f : Fin n → Poly k
+  g : Fin k → Poly n
+  fRel : Fin m → Fin l → Poly k
+  gRel : Fin l → Fin m → Poly n
+  left : Fin n → Fin m → Poly n
+  right : Fin k → Fin l → Poly k
+
+variable {n m k l : ℕ}
+
+/-- Checking the substitutions uses only polynomial identities, even
+when the point set over the ground field is empty. -/
+def IsoRows.Valid (r : IsoRows n m k l) (I : Fin m → Poly n) (J : Fin l → Poly k) : Prop :=
+  (∀ j, ∑ t, r.fRel j t * J t = aeval r.f (I j)) ∧
+  (∀ j, ∑ t, r.gRel j t * I t = aeval r.g (J j)) ∧
+  (∀ i, ∑ t, r.left i t * I t = aeval r.g (r.f i) - X i) ∧
+  (∀ i, ∑ t, r.right i t * J t = aeval r.f (r.g i) - X i)
+
+variable {B C : Type} [CommRing B] [CommRing C] [Algebra ℚ B] [Algebra ℚ C]
+    (P : Algebra.Presentation ℚ B (Fin n) (Fin m))
+    (Q : Algebra.Presentation ℚ C (Fin k) (Fin l))
+
+theorem row_iff (p : Poly n) :
+    (∃ c : Fin m → Poly n, ∑ t, c t * P.relation t = p) ↔ aeval P.val p = 0 := by
+  rw [← Ideal.mem_span_range_iff_exists_fun, P.span_range_relation_eq_ker,
+    P.ker_eq_ker_aeval_val, RingHom.mem_ker]
+
+theorem realize_substitution (f : Fin n → Poly k) (c : Fin m → Fin l → Poly k)
+    (h : ∀ j, ∑ t, c j t * Q.relation t = aeval f (P.relation j)) :
+    ∃ φ : B →ₐ[ℚ] C, ∀ p : Poly n, φ (aeval P.val p) = aeval Q.val (aeval f p) := by
+  let g := (aeval (R := ℚ) Q.val).comp (aeval f)
+  have hs : RingHom.ker (aeval P.val : Poly n →ₐ[ℚ] B) ≤ RingHom.ker g := by
+    rw [← P.ker_eq_ker_aeval_val, ← P.span_range_relation_eq_ker]
+    refine Ideal.span_le.mpr ?_
+    rintro _ ⟨j,rfl⟩
+    exact (row_iff Q _).mp ⟨c j,h j⟩
+  exact ⟨AlgHom.liftOfSurjective _ P.aeval_val_surjective g hs,
+    fun _ => AlgHom.liftOfSurjective_apply ..⟩
+
+theorem realize_identity (f : Fin n → Poly k) (g : Fin k → Poly n)
+    (φ : B →ₐ[ℚ] C) (ψ : C →ₐ[ℚ] B)
+    (hφ : ∀ p : Poly n, φ (aeval P.val p) = aeval Q.val (aeval f p))
+    (hψ : ∀ p : Poly k, ψ (aeval Q.val p) = aeval P.val (aeval g p))
+    (c : Fin n → Fin m → Poly n)
+    (h : ∀ i, ∑ t, c i t * P.relation t = aeval g (f i) - X i) :
+    ψ.comp φ = AlgHom.id ℚ B := by
+  have he : (ψ.comp φ).comp (aeval P.val) = aeval P.val := by
+    apply MvPolynomial.algHom_ext
+    intro i
+    have hi := (row_iff P _).mp ⟨c i,h i⟩
+    rw [map_sub,sub_eq_zero] at hi
+    rw [AlgHom.comp_apply, AlgHom.comp_apply, hφ, aeval_X, hψ, hi]
+  apply AlgHom.ext
+  intro b
+  obtain ⟨p,rfl⟩ := P.aeval_val_surjective b
+  exact DFunLike.congr_fun he p
+
+/-- A finite pair of polynomial tables determines the actual algebra
+isomorphism, not just a bijection on points. -/
+theorem IsoRows.realize {r : IsoRows n m k l} (h : r.Valid P.relation Q.relation) :
+    ∃ e : B ≃ₐ[ℚ] C, ∀ p : Poly n, e (aeval P.val p) = aeval Q.val (aeval r.f p) := by
+  obtain ⟨φ,hφ⟩ := realize_substitution P Q r.f r.fRel h.1
+  obtain ⟨ψ,hψ⟩ := realize_substitution Q P r.g r.gRel h.2.1
+  exact ⟨AlgEquiv.ofAlgHom φ ψ
+    (realize_identity Q P r.g r.f ψ φ hψ hφ r.right h.2.2.2)
+    (realize_identity P Q r.f r.g φ ψ hφ hψ r.left h.2.2.1),hφ⟩
+
+theorem represent_substitution (φ : B →ₐ[ℚ] C) :
+    ∃ (f : Fin n → Poly k) (c : Fin m → Fin l → Poly k),
+      (∀ p : Poly n, φ (aeval P.val p) = aeval Q.val (aeval f p)) ∧
+      (∀ j, ∑ t, c j t * Q.relation t = aeval f (P.relation j)) := by
+  let f := fun i => Q.σ (φ (P.val i))
+  have he : φ.comp (aeval P.val) = (aeval (R := ℚ) Q.val).comp (aeval f) := by
+    apply MvPolynomial.algHom_ext
+    intro i
+    simp only [AlgHom.comp_apply, aeval_X, f, Q.aeval_val_σ]
+  have he' (p : Poly n) : φ (aeval P.val p) = aeval Q.val (aeval f p) :=
+    DFunLike.congr_fun he p
+  have h (j : Fin m) : ∃ c : Fin l → Poly k,
+      ∑ t, c t * Q.relation t = aeval f (P.relation j) := by
+    rw [row_iff, ← he', P.aeval_val_relation, map_zero]
+  choose c hc using h
+  exact ⟨f,c,he',hc⟩
+
+theorem represent_identity (f : Fin n → Poly k) (g : Fin k → Poly n)
+    (e : B ≃ₐ[ℚ] C)
+    (hφ : ∀ p : Poly n, e (aeval P.val p) = aeval Q.val (aeval f p))
+    (hψ : ∀ p : Poly k, e.symm (aeval Q.val p) = aeval P.val (aeval g p)) :
+    ∃ c : Fin n → Fin m → Poly n, ∀ i, ∑ t, c i t * P.relation t = aeval g (f i) - X i := by
+  have h (i : Fin n) : ∃ c : Fin m → Poly n,
+      ∑ t, c t * P.relation t = aeval g (f i) - X i := by
+    have he := hφ (X i)
+    rw [aeval_X (R := ℚ) f] at he
+    rw [row_iff, map_sub, ← hψ, ← he, e.symm_apply_apply, sub_self]
+  exact Classical.axiomOfChoice h
+
+/-- Conversely, the actual isomorphism has a polynomial realization
+with finite relation and composition certificates for any presentations. -/
+theorem exists_iso_rows (e : B ≃ₐ[ℚ] C) :
+    ∃ r : IsoRows n m k l, r.Valid P.relation Q.relation ∧
+      ∀ p : Poly n, e (aeval P.val p) = aeval Q.val (aeval r.f p) := by
+  obtain ⟨f,c,hφ,hc⟩ := represent_substitution P Q e.toAlgHom
+  obtain ⟨g,d,hψ,hd⟩ := represent_substitution Q P e.symm.toAlgHom
+  obtain ⟨a,ha⟩ := represent_identity P Q f g e hφ hψ
+  obtain ⟨b,hb⟩ := represent_identity Q P g f e.symm hψ hφ
+  exact ⟨⟨f,g,c,d,a,b⟩,⟨hc,hd,ha,hb⟩,hφ⟩
+
+end
+end GraphPresentation
+#print axioms GraphPresentation.IsoRows.realize
+#print axioms GraphPresentation.exists_iso_rows
+
+namespace GraphPresentation
+noncomputable section
+open GraphInterpolation MvPolynomial
+
+variable {d : ℕ} {F : Hyper d}
+
+def hyperProjection (F : Hyper d) :
+    MvPolynomial (Option (Fin d)) ℚ →ₐ[ℚ] AdjoinRoot F :=
+  ((AdjoinRoot.mk F).comp (optionEquivLeft ℚ (Fin d)).toRingEquiv.toRingHom).toRatAlgHom
+
+/-- The presentation of the hypersurface itself has precisely one
+relation. Use monic remainders for its section, so that the next
+localization equation is computable from the input polynomials. -/
+def hyperPresentation (hf : F.Monic) :
+    Algebra.Presentation ℚ (AdjoinRoot F) (Option (Fin d)) Unit := by
+  let e := optionEquivLeft ℚ (Fin d)
+  let f := hyperProjection F
+  let P : Algebra.Generators ℚ (AdjoinRoot F) (Option (Fin d)) :=
+    { val := f ∘ X
+      σ' := fun z => e.symm (AdjoinRoot.modByMonicHom hf z)
+      aeval_val_σ' := by
+        intro z
+        rw [← aeval_unique f]
+        change AdjoinRoot.mk F (e (e.symm _)) = z
+        rw [e.apply_symm_apply, AdjoinRoot.mk_leftInverse hf z] }
+  refine ⟨P,fun _ => e.symm F,?_⟩
+  rw [P.ker_eq_ker_aeval_val, Set.range_const]
+  change Ideal.span {e.symm F} = RingHom.ker (aeval (R := ℚ) (f ∘ X))
+  rw [← aeval_unique f]
+  ext p
+  rw [Ideal.mem_span_singleton, RingHom.mem_ker]
+  change e.symm F ∣ p ↔ AdjoinRoot.mk F (e p) = 0
+  rw [AdjoinRoot.mk_eq_zero]
+  exact ⟨fun h => by simpa only [e.apply_symm_apply] using map_dvd e h,
+    fun h => by simpa only [e.symm_apply_apply] using map_dvd e.symm h⟩
+
+abbrev OpenRing (F q : Hyper d) := Localization.Away (AdjoinRoot.mk F q)
+
+def openPresentation (hf : F.Monic) (q : Hyper d) :
+    Algebra.Presentation ℚ (OpenRing F q) (Unit ⊕ Option (Fin d)) (Unit ⊕ Unit) :=
+  (Algebra.Presentation.localizationAway (OpenRing F q)
+    (AdjoinRoot.mk F q)).comp (hyperPresentation hf)
+
+/-- Only two equations are needed on the rational portal, even though
+it is used with a distinguished number-field action. -/
+theorem open_equations (hf : F.Monic) (hF : Irreducible F) (q : Hyper d) :
+    (openPresentation hf q).relation (Sum.inr ()) =
+      rename Sum.inr ((optionEquivLeft ℚ (Fin d)).symm F) ∧
+    (openPresentation hf q).relation (Sum.inl ()) =
+      rename Sum.inr ((optionEquivLeft ℚ (Fin d)).symm (q %ₘ F)) *
+        X (Sum.inl ()) - 1 := by
+  let e := optionEquivLeft ℚ (Fin d)
+  let P := hyperPresentation hf
+  have hs (x) : P.σ x = e.symm (AdjoinRoot.modByMonicHom hf x) := rfl
+  have h0 : P.σ 0 = 0 := by rw [hs,map_zero,map_zero]
+  have h1 : P.σ (-1) = -1 := by
+    rw [hs, map_neg, map_neg]
+    have h : AdjoinRoot.modByMonicHom hf 1 = 1 := by
+      rw [← map_one (AdjoinRoot.mk F), AdjoinRoot.modByMonicHom_mk]
+      exact (Polynomial.modByMonic_eq_self_iff hf).mpr
+        (by rw [Polynomial.degree_one]; exact hf.degree_pos_of_not_isUnit hF.not_isUnit)
+    rw [h, map_one]
+  refine ⟨rfl, ?_⟩
+  unfold openPresentation
+  rw [Algebra.Presentation.relation_comp_localizationAway_inl _ P h1 h0, hs,
+    AdjoinRoot.modByMonicHom_mk]
+
+theorem open_nonempty_iff (hf : F.Monic) (q : Hyper d) :
+    AdjoinRoot.mk F q ≠ 0 ↔ q %ₘ F ≠ 0 := by
+  rw [ne_eq, ne_eq, AdjoinRoot.mk_eq_zero, Polynomial.modByMonic_eq_zero_iff_dvd hf]
+
+abbrev vars (d : ℕ) := Fintype.card (Unit ⊕ Option (Fin d))
+abbrev rels := Fintype.card (Unit ⊕ Unit)
+
+def portalPresentation (hf : F.Monic) (q : Hyper d) :
+    Algebra.Presentation ℚ (OpenRing F q) (Fin (vars d)) (Fin rels) :=
+  (openPresentation hf q).reindex (Fintype.equivFin _).symm (Fintype.equivFin _).symm
+
+end
+end GraphPresentation
+#print axioms GraphPresentation.hyperPresentation
+#print axioms GraphPresentation.open_equations
+#print axioms GraphPresentation.open_nonempty_iff
+#print axioms GraphPresentation.portalPresentation
+
+namespace GraphPresentation
+noncomputable section
+open GraphInterpolation MvPolynomial
+variable {n m : ℕ}
+
+/-- The number of variables and the relations are those of the *source*
+affine chart. The portal, on the right, always uses the two relations
+described by `open_equations`. -/
+structure PortalRows (n m : ℕ) where
+  d : ℕ
+  F : Hyper d
+  hf : F.Monic
+  q : Hyper d
+  cert : GridCertificate d
+  iso : IsoRows n m (vars d) rels
+
+def PortalRows.Valid (c : PortalRows n m) (I : Fin m → Poly n) : Prop :=
+  c.cert.Valid c.F ∧ c.q %ₘ c.F ≠ 0 ∧
+  c.iso.Valid I (portalPresentation c.hf c.q).relation
+
+variable {B : Type} [CommRing B] [Algebra ℚ B]
+    (P : Algebra.Presentation ℚ B (Fin n) (Fin m))
+
+theorem PortalRows.realize {c : PortalRows n m} (h : c.Valid P.relation) :
+    ∃ e : B ≃ₐ[ℚ] OpenRing c.F c.q, ∀ p : Poly n,
+      e (aeval P.val p) = aeval (portalPresentation c.hf c.q).val (aeval c.iso.f p) :=
+  IsoRows.realize P (portalPresentation c.hf c.q) h.2.2
+
+theorem PortalRows.isDomain {c : PortalRows n m} (h : c.Valid P.relation) : IsDomain B := by
+  obtain ⟨e,_⟩ := PortalRows.realize P h
+  exact graph_domain_of_irreducible _ (GridCertificate.irreducible h.1)
+    ((open_nonempty_iff c.hf c.q).mpr h.2.1) e.toRingEquiv
+
+/-- If `a` names the primitive element of K on the given chart, the
+forward polynomial substitution specifies its image on the portal.
+This fixes the transported action on every rational expression in it. -/
+theorem PortalRows.field_action {c : PortalRows n m} (h : c.Valid P.relation)
+    {K : Type} [Field K] [Algebra K B] (α : K) (a : Poly n)
+    (ha : aeval P.val a = algebraMap K B α) :
+    ∃ _ : Algebra K (OpenRing c.F c.q),
+      Nonempty (B ≃ₐ[K] OpenRing c.F c.q) ∧
+      algebraMap K (OpenRing c.F c.q) α =
+        aeval (portalPresentation c.hf c.q).val (aeval c.iso.f a) := by
+  obtain ⟨e,he⟩ := PortalRows.realize P h
+  let := (e.toRingEquiv.toRingHom.comp (algebraMap K B)).toAlgebra
+  refine ⟨inferInstance,⟨{ __ := e.toRingEquiv, commutes' := fun _ => rfl }⟩,?_⟩
+  change e (algebraMap K B α) = _
+  rw [← ha,he]
+
+theorem exists_portal_rows {d : ℕ} {F : Hyper d}
+    (hf : F.Monic) (hF : Irreducible F) {w : AdjoinRoot F} (hw : w ≠ 0)
+    (e : B ≃+* Localization.Away w) :
+    ∃ c : PortalRows n m, c.Valid P.relation := by
+  obtain ⟨q,rfl⟩ := AdjoinRoot.mk_surjective w
+  obtain ⟨cert,hcert⟩ := exists_grid_certificate hf hF
+  obtain ⟨iso,hiso,_⟩ := exists_iso_rows P (portalPresentation hf q) e.toRatAlgEquiv
+  exact ⟨⟨d,F,hf,q,cert,iso⟩,hcert,(open_nonempty_iff hf q).mp hw,hiso⟩
+
+end
+end GraphPresentation
+
+#print axioms GraphPresentation.PortalRows.isDomain
+#print axioms GraphPresentation.PortalRows.field_action
+#print axioms GraphPresentation.exists_portal_rows
+
+namespace ProjectiveGraph
+open OAI.NumberTheory.EffectiveVojta
+open GraphPresentation
+noncomputable section
+
+variable {K : Type} [Field K] {X : Scheme.{0}} {π : X ⟶ Sp K}
+  (e : ProjectiveEmbedding π) (α : K)
+
+/-- The extension includes an extra homogeneous coordinate factor, so
+the equation vanishes off the selected patch. This ensures that its
+nonvanishing on *every* chart defines the same common open. -/
+theorem outside_on_patch (i j : Fin e.n) (p : OAI.NumberTheory.EffectiveVojta.Poly) :
+    (e.patch j).outside α (p.homogenizeAndExtend i) =
+      (e.patch j).U ⊓ (e.patch i).outside α p := by
+  ext x
+  let y := X.ptRes x
+  let := (π.pt y).toRingHom.toAlgebra
+  have hy : π.pt y = Sp.pt (algebraMap K (X.residueField x)) := (Sp.pt_toRingHom _).symm
+  have he : y.support = x := Scheme.pt.support_ptRes x
+  change x ∈ (e.patch j).outside α (p.homogenizeAndExtend i) ↔
+    x ∈ (e.patch j).U ∧ x ∈ (e.patch i).outside α p
+  rw [← he, (e.patch j).mem_outside _ _ hy]
+  refine and_congr_right fun hj => ?_
+  have H := (e.cuts_homogenizeAndExtend α i p).2 y _ (ProjectiveEmbedding.rep_patch hj)
+  rw [Set.mem_compl_iff, List.forall_mem_singleton] at H
+  rw [Patch.coord, OAI.NumberTheory.EffectiveVojta.Poly.eval_ofFn']
+  exact (not_congr H.symm).trans not_not
+
+def common (i : Fin e.n) (p : OAI.NumberTheory.EffectiveVojta.Poly) :
+    X.affineOpens :=
+  ⟨(e.patch i).outside α p, by
+    rw [Patch.outside_eq]
+    exact (e.patch i).aff.basicOpen _⟩
+
+def localEquation (i : Fin e.n) (p : OAI.NumberTheory.EffectiveVojta.Poly)
+    (U : X.affineOpens) (j : Fin e.n) (h : U.1 ≤ (e.patch j).U) : Γ(X,U) :=
+  X.presheaf.map (homOfLE h).op
+    ((e.patch j).substitution ((p.homogenizeAndExtend i).val α (e.patch j).n))
+
+theorem basicOpen_localEquation (i : Fin e.n) (p : OAI.NumberTheory.EffectiveVojta.Poly)
+    (U : X.affineOpens) (j : Fin e.n) (h : U.1 ≤ (e.patch j).U) :
+    X.basicOpen (localEquation e α i p U j h) =
+      U.1 ⊓ (common e α i p).1 := by
+  unfold localEquation
+  rw [Scheme.basicOpen_res, ← Patch.outside_eq, outside_on_patch, ← inf_assoc, inf_eq_left.mpr h]
+  rfl
+
+/-- The tested polynomial is fixed by one index and one equation; no
+chart-wise guesses about geometric inclusions are needed. -/
+theorem exists_local_product [IsIntegral X] (i : Fin e.n)
+    (p : OAI.NumberTheory.EffectiveVojta.Poly)
+    (hV : ((common e α i p).1 : Set X).Nonempty)
+    (U : X.affineOpens) (j : Fin e.n) (h : U.1 ≤ (e.patch j).U)
+    (A : Type) [CommRing A] [IsDomain A] [Algebra A Γ(X,U)] [Algebra.QuasiFinite A Γ(X,U)] :
+    ∃ (z : Γ(X,U)) (a : A), a ≠ 0 ∧ localEquation e α i p U j h * z =
+        algebraMap A Γ(X,U) a := by
+  by_cases hU : (U.1 : Set X).Nonempty
+  · have : Nonempty U.1 := ⟨⟨_,hU.choose_spec⟩⟩
+    obtain ⟨x,hx⟩ := nonempty_preirreducible_inter U.1.isOpen (common e α i p).1.isOpen hU hV
+    have hg : localEquation e α i p U j h ≠ 0 := by
+      have hm : x ∈ X.basicOpen (localEquation e α i p U j h) := by
+        rw [basicOpen_localEquation]
+        exact hx
+      intro hz
+      rw [hz, X.basicOpen_zero] at hm
+      exact hm
+    obtain ⟨a,z,ha,hz⟩ := exists_graph_product_of_quasiFinite A hg
+    exact ⟨z,a,ha,hz⟩
+  · have hbot := (Opens.not_nonempty_iff_eq_bot _).mp hU
+    refine ⟨0,1,one_ne_zero,?_⟩
+    rw [mul_zero]
+    symm
+    apply eq_zero_of_basicOpen_eq_bot
+    exact le_bot_iff.mp ((X.basicOpen_le _).trans hbot.le)
+
+variable {α} [NumberField K] {k : Coeff}
+
+/-- Obtain the good rational portal as a *coded principal open in a
+standard projective patch*. In particular the homogeneous equation
+used on all the other charts can be computed from the same code. -/
+theorem exists_common [Smooth π] [IsIntegral X] (hα : k.Represents α)
+    (i : Fin e.n) (hi : ((e.patch i).U : Set X).Nonempty) :
+    ∃ p : OAI.NumberTheory.EffectiveVojta.Poly, let V := common e α i p
+      (V.1 : Set X).Nonempty ∧
+      ∃ (d : ℕ) (F : GraphInterpolation.Hyper d), F.Monic ∧ Irreducible F ∧
+        ∃ w : AdjoinRoot F, w ≠ 0 ∧ Nonempty (Γ(X,V) ≃+* Localization.Away w) := by
+  let P := e.patch i
+  let W : X.affineOpens := ⟨P.U, P.aff⟩
+  obtain ⟨_,_⟩ := graph_smooth_over_rat π W
+  have : Nonempty W.1 := ⟨⟨_,hi.choose_spec⟩⟩
+  obtain ⟨b,hb,d,F,hf,hF,w,hw,⟨r⟩⟩ := exists_smooth_rational_portal Γ(X,W)
+  obtain ⟨q,hq⟩ := P.substitution_surjective b
+  obtain ⟨p,hp⟩ := OAI.NumberTheory.EffectiveVojta.Poly.val_surjective hα P.n q
+  change p.val α P.n = q at hp
+  have he : (common e α i p).1 = X.basicOpen b := by
+    change P.outside α p = X.basicOpen b
+    rw [Patch.outside_eq, hp, hq]
+  refine ⟨p, ?_⟩
+  dsimp only
+  rw [he]
+  have hb' : (X.basicOpen b : Set X).Nonempty := by
+    by_contra h
+    exact hb (eq_zero_of_basicOpen_eq_bot b ((Opens.not_nonempty_iff_eq_bot _).mp h))
+  have := P.aff.isLocalization_basicOpen b
+  let r' := IsLocalization.algEquiv (.powers b) Γ(X, X.basicOpen b) (Localization.Away b)
+  exact ⟨hb',d,F,hf,hF,w,hw,⟨r'.toRingEquiv.trans r⟩⟩
+
+end
+end ProjectiveGraph
+#print axioms ProjectiveGraph.outside_on_patch
+#print axioms ProjectiveGraph.basicOpen_localEquation
+#print axioms ProjectiveGraph.exists_local_product
+#print axioms ProjectiveGraph.exists_common
+
+namespace ProjectiveGraph
+
+open OAI.NumberTheory.EffectiveVojta
+noncomputable section
+
+variable {K : Type} [Field K] {X : Scheme.{0}} {π : X ⟶ Sp K}
+    {e : ProjectiveEmbedding π} {U : X.affineOpens} {j : Fin e.n}
+    {hU : U.1 ≤ (e.patch j).U} {A : Type} [CommRing A] [Algebra A Γ(X,U)]
+
+/-- Realization of one ambient chart. Input equations may generate a
+nonradical ideal. The map `source` records the projective coordinates
+in that chart, and `param` gives the map from the parameter ring. -/
+structure LocalChart (e : ProjectiveEmbedding π) (U : X.affineOpens)
+    (j : Fin e.n) (hU : U.1 ≤ (e.patch j).U)
+    (A : Type) [CommRing A] [Algebra A Γ(X,U)] where
+  n : ℕ
+  m : ℕ
+  rel : Fin m → MvPolynomial (Fin n) K
+  b : MvPolynomial (Fin n) K →+* Γ(X,U)
+  surj : Function.Surjective b
+  ker : RingHom.ker b = (Ideal.span (Set.range rel)).radical
+  source : MvPolynomial (Fin e.n) K →+* MvPolynomial (Fin n) K
+  source_spec : b.comp source =
+    (X.presheaf.map (homOfLE hU).op).hom.comp (e.patch j).substitution
+  param : A →+* MvPolynomial (Fin n) K
+  param_spec : b.comp param = algebraMap A Γ(X,U)
+
+variable (L : LocalChart e U j hU A) (α : K) (i : Fin e.n) (p : Poly)
+
+/-- Rational chart arithmetic with a power witness, so a polynomial
+vanishing on the reduced chart need not lie in the unradicalized ideal. -/
+def LocalChart.Row : Prop :=
+  ∃ (z : MvPolynomial (Fin L.n) K) (a : A) (N : ℕ)
+    (c : Fin L.m → MvPolynomial (Fin L.n) K),
+    a ≠ 0 ∧ ∑ r, c r * L.rel r =
+      (L.source ((p.homogenizeAndExtend i).val α e.n) * z - L.param a) ^ N
+
+theorem LocalChart.row_iff :
+    L.Row α i p ↔ ∃ (z : Γ(X,U)) (a : A), a ≠ 0 ∧
+      localEquation e α i p U j hU * z = algebraMap A Γ(X,U) a := by
+  let g := L.source ((p.homogenizeAndExtend i).val α e.n)
+  have hg : L.b g = localEquation e α i p U j hU :=
+    DFunLike.congr_fun L.source_spec ((p.homogenizeAndExtend i).val α e.n)
+  have hrow (z : MvPolynomial (Fin L.n) K) (a : A) :
+      (∃ (N : ℕ) (c : Fin L.m → MvPolynomial (Fin L.n) K),
+        ∑ r, c r * L.rel r = (g * z - L.param a) ^ N) ↔
+       localEquation e α i p U j hU * L.b z = algebraMap A Γ(X,U) a := by
+    simp_rw [← Ideal.mem_span_range_iff_exists_fun]
+    rw [← Ideal.mem_radical_iff, ← L.ker, RingHom.mem_ker,
+      map_sub, map_mul, sub_eq_zero, hg, ← L.param_spec, RingHom.comp_apply]
+  constructor
+  · rintro ⟨z,a,N,c,ha,hc⟩
+    exact ⟨L.b z,a,ha,(hrow z a).mp ⟨N,c,hc⟩⟩
+  · rintro ⟨z,a,ha,hz⟩
+    obtain ⟨z',rfl⟩ := L.surj z
+    obtain ⟨N,c,hc⟩ := (hrow z' a).mpr hz
+    exact ⟨z',a,N,c,ha,hc⟩
+
+/-- The chart equation really cuts out the intersection with the
+common portal. A valid row proves that this intersection is dense. -/
+theorem LocalChart.regular [IsDomain A] [Module.Flat A Γ(X,U)]
+    (hr : L.Row α i p) : localEquation e α i p U j hU ∈ (Γ(X,U))⁰ := by
+  obtain ⟨z,a,ha,hz⟩ := (L.row_iff α i p).mp hr
+  exact graph_regular_of_product ha hz
+
+theorem LocalChart.exists_row [IsIntegral X] [IsDomain A] [Algebra.QuasiFinite A Γ(X,U)]
+    (hv : ((common e α i p).1 : Set X).Nonempty) : L.Row α i p :=
+  (L.row_iff α i p).mpr (exists_local_product e α i p hv U j hU A)
+
+end
+end ProjectiveGraph
+#print axioms ProjectiveGraph.LocalChart.row_iff
+#print axioms ProjectiveGraph.LocalChart.regular
+#print axioms ProjectiveGraph.LocalChart.exists_row
+
+namespace ProjectiveGraph
+open OAI.NumberTheory.EffectiveVojta
+open GraphPresentation
+
+/-- The equations of an affine chart over ℚ, realized in the actual
+ring of sections. Its generators and relations are chosen *before*
+testing irreducibility or searching for substitutions. -/
+structure RationalPresentation {X : Scheme.{0}} (V : X.affineOpens) where
+  n : ℕ
+  m : ℕ
+  alg : Algebra ℚ Γ(X,V)
+  presentation : let _ := alg
+    Algebra.Presentation ℚ Γ(X,V) (Fin n) (Fin m)
+
+variable {K : Type} [Field K] {X : Scheme.{0}} {π : X ⟶ Sp K}
+    {ι : Type} (e : ProjectiveEmbedding π) (α : K)
+
+theorem exists_rational_presentation [NumberField K]
+    (π : X ⟶ Sp K) [Smooth π] (V : X.affineOpens) :
+    Nonempty (RationalPresentation V) := by
+  obtain ⟨alg,_⟩ := graph_smooth_over_rat π V
+  obtain ⟨n,m,⟨P⟩⟩ := Algebra.Presentation.exists_presentation_fin ℚ Γ(X,V)
+  exact ⟨⟨n,m,alg,P⟩⟩
+
+def RationalPresentation.Valid {V : X.affineOpens} (Q : RationalPresentation V)
+    (c : PortalRows Q.n Q.m) : Prop :=
+  let _ := Q.alg
+  c.Valid Q.presentation.relation
+
+/-- Soundness for a projective graph with realized parameter charts.
+In contrast with the preliminary semantic test, neither an isomorphism
+to the hypersurface nor any geometric inclusion in the common affine
+open is an input. -/
+theorem integral_of_projective_rows [Smooth π]
+    (U : ι → X.affineOpens) (cov : IsOpenCover (fun t => (U t).1))
+    (j : ι → Fin e.n) (h : ∀ t, (U t).1 ≤ (e.patch (j t)).U)
+    (A : ι → Type) [∀ t, CommRing (A t)] [∀ t, IsDomain (A t)]
+    [∀ t, Algebra (A t) Γ(X,U t)] [∀ t, Module.Flat (A t) Γ(X,U t)]
+    (L : ∀ t, LocalChart e (U t) (j t) (h t) (A t))
+    (i : Fin e.n) (p : OAI.NumberTheory.EffectiveVojta.Poly)
+    (Q : RationalPresentation (common e α i p)) (c : PortalRows Q.n Q.m)
+    (ok : Q.Valid c) (rows : ∀ t, (L t).Row α i p) : IsIntegral X := by
+  let := Q.alg
+  apply integral_graph_of_dense π (common e α i p)
+    (PortalRows.isDomain Q.presentation (c := c) ok)
+  refine dense_graph_of_cover _ U cov
+    (fun t => localEquation e α i p (U t) (j t) (h t))
+    (fun t => (L t).regular α i p (rows t)) ?_
+  intro t
+  rw [basicOpen_localEquation]
+  exact inf_le_right
+
+/-- Necessity. Even empty extra charts cause no obstruction: on the
+zero ring the product witness uses `1` in the parameter ring. -/
+theorem exists_projective_rows [NumberField K] [Smooth π] [IsIntegral X]
+    {k : Coeff} (hα : k.Represents α)
+    (U : ι → X.affineOpens)
+    (j : ι → Fin e.n) (h : ∀ t, (U t).1 ≤ (e.patch (j t)).U)
+    (A : ι → Type) [∀ t, CommRing (A t)] [∀ t, IsDomain (A t)]
+    [∀ t, Algebra (A t) Γ(X,U t)] [∀ t, Algebra.QuasiFinite (A t) Γ(X,U t)]
+    (L : ∀ t, LocalChart e (U t) (j t) (h t) (A t))
+    (Q : ∀ i p, RationalPresentation (common e α i p)) :
+    ∃ (i : Fin e.n) (p : OAI.NumberTheory.EffectiveVojta.Poly)
+      (c : PortalRows (Q i p).n (Q i p).m),
+      (Q i p).Valid c ∧ ∀ t, (L t).Row α i p := by
+  obtain ⟨x⟩ := (inferInstance : Nonempty X)
+  obtain ⟨P,hP,hx⟩ := e.patches_cover x
+  obtain ⟨i,rfl⟩ := List.mem_ofFn.mp hP
+  obtain ⟨p,hV,d,F,hf,hF,w,hw,⟨r⟩⟩ := exists_common e hα i ⟨x,hx⟩
+  let := (Q i p).alg
+  obtain ⟨c,hc⟩ := exists_portal_rows (Q i p).presentation hf hF hw r
+  exact ⟨i,p,c,hc,fun t => (L t).exists_row α i p hV⟩
+
+/-- Exact certificate criterion on a realized atlas. The use of
+quasi-finiteness is confined to the existence direction. -/
+theorem integral_iff_projective_rows [NumberField K] [Smooth π]
+    {k : Coeff} (hα : k.Represents α)
+    (U : ι → X.affineOpens) (cov : IsOpenCover (fun t => (U t).1))
+    (j : ι → Fin e.n) (h : ∀ t, (U t).1 ≤ (e.patch (j t)).U)
+    (A : ι → Type) [∀ t, CommRing (A t)] [∀ t, IsDomain (A t)]
+    [∀ t, Algebra (A t) Γ(X,U t)] [∀ t, Module.Flat (A t) Γ(X,U t)]
+    [∀ t, Algebra.QuasiFinite (A t) Γ(X,U t)]
+    (L : ∀ t, LocalChart e (U t) (j t) (h t) (A t))
+    (Q : ∀ i p, RationalPresentation (common e α i p)) :
+    IsIntegral X ↔ ∃ (i : Fin e.n) (p : OAI.NumberTheory.EffectiveVojta.Poly)
+      (c : PortalRows (Q i p).n (Q i p).m),
+      (Q i p).Valid c ∧ ∀ t, (L t).Row α i p := by
+  constructor
+  · intro hX
+    exact exists_projective_rows e α hα U j h A L Q
+  · rintro ⟨i,p,c,hc,rows⟩
+    exact integral_of_projective_rows e α U cov j h A L i p (Q i p) c hc rows
+
+end ProjectiveGraph
+
+#print axioms ProjectiveGraph.exists_rational_presentation
+#print axioms ProjectiveGraph.integral_of_projective_rows
+#print axioms ProjectiveGraph.exists_projective_rows
+#print axioms ProjectiveGraph.integral_iff_projective_rows
+
+
+namespace GraphPresentation
+noncomputable section
+
+open GraphInterpolation
+variable {n m : ℕ}
+
+/-- Recover the reduced presentation by polynomial rows. We prove
+that the proposed ideal is radical using the *independently checked*
+isomorphism to the integral portal, not by assuming this for the input
+equations. -/
+structure ReducedRows (n m : ℕ) where
+  l : ℕ
+  G : Fin l → Poly n
+  powers : Fin l → ℕ
+  forward : Fin m → Fin l → Poly n
+  backward : Fin l → Fin m → Poly n
+  portal : PortalRows n l
+
+def ReducedRows.Valid (r : ReducedRows n m) (J : Fin m → Poly n) : Prop :=
+  (∀ i, ∑ t, r.forward i t * r.G t = J i) ∧
+  (∀ i, ∑ t, r.backward i t * J t = r.G i ^ r.powers i) ∧
+  r.portal.Valid r.G
+
+variable {J : Fin m → Poly n}
+
+theorem ReducedRows.prime {r : ReducedRows n m} (h : r.Valid J) :
+    (Ideal.span (Set.range r.G)).IsPrime := by
+  let P : Algebra.Presentation ℚ (Poly n ⧸ Ideal.span (Set.range r.G)) (Fin n) (Fin r.l) :=
+    Algebra.Presentation.naive (v := r.G)
+  exact (Ideal.Quotient.isDomain_iff_prime _).mp
+    (PortalRows.isDomain P (c := r.portal) h.2.2)
+
+theorem ReducedRows.radical {r : ReducedRows n m} (h : r.Valid J) :
+    (Ideal.span (Set.range J)).radical = Ideal.span (Set.range r.G) := by
+  apply le_antisymm
+  · apply (ReducedRows.prime h).isRadical.radical_le_iff.mpr
+    refine Ideal.span_le.mpr ?_
+    rintro _ ⟨i,rfl⟩
+    exact Ideal.mem_span_range_iff_exists_fun.mpr ⟨r.forward i,h.1 i⟩
+  · refine Ideal.span_le.mpr ?_
+    rintro _ ⟨i,rfl⟩
+    exact Ideal.mem_radical_iff.mpr ⟨r.powers i,
+      Ideal.mem_span_range_iff_exists_fun.mpr ⟨r.backward i,h.2.1 i⟩⟩
+
+variable {B : Type} [CommRing B] (b : Poly n →+* B) (hb : Function.Surjective b)
+    (hk : RingHom.ker b = (Ideal.span (Set.range J)).radical)
+
+include hb hk in
+theorem ReducedRows.isDomain {r : ReducedRows n m} (h : r.Valid J) : IsDomain B := by
+  have : (RingHom.ker b).IsPrime := by
+    rw [hk, ReducedRows.radical h]
+    exact ReducedRows.prime h
+  exact (RingHom.quotientKerEquivOfSurjective hb).symm.toMulEquiv.isDomain _
+
+include hb hk in
+theorem exists_reduced_rows {d : ℕ} {F : Hyper d}
+    (hf : F.Monic) (hF : Irreducible F) {w : AdjoinRoot F} (hw : w ≠ 0)
+    (e : B ≃+* Localization.Away w) :
+    ∃ r : ReducedRows n m, r.Valid J := by
+  obtain ⟨l,G,hG⟩ := Submodule.fg_iff_exists_fin_generating_family.mp
+    (IsNoetherian.noetherian (RingHom.ker b))
+  change Ideal.span (Set.range G) = RingHom.ker b at hG
+  have hfwd (i : Fin m) : ∃ c : Fin l → Poly n, ∑ j, c j * G j = J i := by
+    rw [← Ideal.mem_span_range_iff_exists_fun, hG, hk]
+    exact Ideal.le_radical (Ideal.subset_span ⟨i,rfl⟩)
+  have hbwd (i : Fin l) : ∃ (N : ℕ) (c : Fin m → Poly n), ∑ j, c j * J j = G i ^ N := by
+    simp_rw [← Ideal.mem_span_range_iff_exists_fun]
+    rw [← Ideal.mem_radical_iff, ← hk, ← hG]
+    exact Ideal.subset_span ⟨i,rfl⟩
+  choose c hc using hfwd
+  choose N a ha using hbwd
+  let P : Algebra.Presentation ℚ (Poly n ⧸ Ideal.span (Set.range G)) (Fin n) (Fin l) :=
+    Algebra.Presentation.naive (v := G)
+  let E := (Ideal.quotEquivOfEq hG).trans (RingHom.quotientKerEquivOfSurjective hb)
+  obtain ⟨r,hr⟩ := exists_portal_rows P hf hF hw (E.trans e)
+  exact ⟨⟨l,G,N,c,a,r⟩,hc,ha,hr⟩
+
+end
+end GraphPresentation
+
+#print axioms GraphPresentation.ReducedRows.radical
+#print axioms GraphPresentation.ReducedRows.isDomain
+#print axioms GraphPresentation.exists_reduced_rows
+
+namespace GraphRational
+noncomputable section
+
+open OAI.NumberTheory.EffectiveVojta
+open OAI.NumberTheory.Transcendence.Effective
+open MvPolynomial
+abbrev QPoly := GraphPresentation.Poly
+variable {K : Type} [Field K] [NumberField K] {k : Coeff} {α : K}
+
+/-- Variable zero is the primitive element. The other variables are
+the original affine coordinates. -/
+def shift (n : ℕ) :
+    QPoly (n+1) ≃ₐ[ℚ] MvPolynomial (Fin n) (Polynomial ℚ) :=
+  (renameEquiv ℚ (_root_.finSuccEquiv n)).trans (optionEquivRight ℚ (Fin n))
+
+def specialize (α : K) (n : ℕ) : QPoly (n+1) →+* MvPolynomial (Fin n) K :=
+  (MvPolynomial.map (Polynomial.aeval α : Polynomial ℚ →ₐ[ℚ] K).toRingHom).comp
+    (shift n).toRingEquiv.toRingHom
+
+def fieldEquation (k : Coeff) (n : ℕ) : QPoly (n+1) :=
+  (shift n).symm (C k.val)
+
+def liftPoly (n : ℕ) (p : Poly) : QPoly (n+1) :=
+  (shift n).symm (decodePoly Coeff.val n p)
+
+theorem specialize_lift (α : K) (n : ℕ) (p : Poly) :
+    specialize α n (liftPoly n p) = p.val α n := by
+  change MvPolynomial.map _ (shift n ((shift n).symm _)) = _
+  rw [AlgEquiv.apply_symm_apply]
+  simp only [Poly.val, decodePoly, map_list_sum, List.map_map]
+  apply congrArg List.sum
+  refine List.map_congr_left fun z _ => ?_
+  rw [Function.comp_apply, map_mul, map_C, map_list_prod, List.map_map]
+  congr 2
+  · exact (Coeff.eval_eq _ α).symm
+  · refine List.map_congr_left fun i _ => ?_
+    rw [Function.comp_apply]
+    split <;> simp
+
+theorem specialize_surjective (hα : k.Represents α) (n : ℕ) :
+    Function.Surjective (specialize α n) := by
+  intro p
+  obtain ⟨q,rfl⟩ := Poly.val_surjective hα n p
+  exact ⟨liftPoly n q,specialize_lift α n q⟩
+
+theorem specialize_ker (hα : k.Represents α) (n : ℕ) :
+    RingHom.ker (specialize α n) = Ideal.span {fieldEquation k n} := by
+  let f := (Polynomial.aeval α : Polynomial ℚ →ₐ[ℚ] K).toRingHom
+  have h : RingHom.ker f = Ideal.span {k.val} := by
+    ext p
+    rw [RingHom.mem_ker, Ideal.mem_span_singleton, hα.1]
+    exact minpoly.dvd_iff.symm
+  let e := shift n
+  ext p
+  change e p ∈ RingHom.ker (MvPolynomial.map f) ↔ p ∈ Ideal.span {e.symm (C k.val)}
+  rw [MvPolynomial.ker_map, h, Ideal.map_span, Set.image_singleton, Ideal.mem_span_singleton,
+    Ideal.mem_span_singleton]
+  exact ⟨fun hp => by simpa only [e.symm_apply_apply] using map_dvd e.symm hp,
+    fun hp => by simpa only [e.apply_symm_apply] using map_dvd e hp⟩
+
+/-- Raw equations of the affine chart over ℚ. No choice of generators
+for a radical, factorization oracle or number-field normal form appears
+on the input side. -/
+def equations (n : ℕ) (k : Coeff) (q : EqPatch) :
+    Fin (q.2.length+1) → QPoly (n+1) :=
+  Fin.cons (fieldEquation k n) fun i : Fin q.2.length => liftPoly n q.2[i]
+
+theorem specialize_span (hα : k.Represents α) (n : ℕ) (q : EqPatch) :
+    Ideal.map (specialize α n) (Ideal.span (Set.range (equations n k q))) =
+      Ideal.span (Set.range fun i : Fin q.2.length => q.2[i].val α n) := by
+  rw [Ideal.map_span]
+  apply le_antisymm
+  · refine Ideal.span_le.mpr ?_
+    rintro _ ⟨_,⟨i,rfl⟩,rfl⟩
+    cases i using Fin.cases with
+    | zero =>
+      have he : fieldEquation k n ∈ RingHom.ker (specialize α n) := by
+        rw [specialize_ker hα]
+        exact Ideal.mem_span_singleton_self _
+      simp only [equations, Fin.cons_zero, RingHom.mem_ker.mp he]
+      exact Ideal.zero_mem _
+    | succ i =>
+      simp only [equations, Fin.cons_succ, specialize_lift]
+      exact Ideal.subset_span ⟨i,rfl⟩
+  · refine Ideal.span_le.mpr ?_
+    rintro _ ⟨i,rfl⟩
+    exact Ideal.subset_span ⟨_,⟨i.succ,rfl⟩,by simp [equations,specialize_lift]⟩
+
+theorem specialize_radical (hα : k.Represents α) (n : ℕ) (q : EqPatch) :
+    Ideal.comap (specialize α n)
+      (Ideal.span (Set.range fun i : Fin q.2.length => q.2[i].val α n)).radical =
+    (Ideal.span (Set.range (equations n k q))).radical := by
+  rw [← specialize_span hα n q, Ideal.comap_radical,
+      Ideal.comap_map_of_surjective _ (specialize_surjective hα n), ← RingHom.ker_eq_comap_bot,
+      specialize_ker hα, sup_of_le_left]
+  apply Ideal.span_le.mpr
+  rintro _ ⟨⟩
+  exact Ideal.subset_span ⟨0,by simp [equations]⟩
+
+end
+end GraphRational
+
+#print axioms GraphRational.specialize_lift
+#print axioms GraphRational.specialize_ker
+#print axioms GraphRational.specialize_radical
+
+namespace GraphRational
+
+open OAI.NumberTheory.EffectiveVojta GraphInterpolation
+variable {K : Type} [Field K] [NumberField K] {k : Coeff} {α : K}
+    {X : Scheme.{0}} {π : X ⟶ Sp K} {P : Patch π} {q : EqPatch}
+    [_root_.IsReduced Γ(X,P.U)]
+
+/-- A presentation over the rationals computed from the actual encoded
+equations. The reducedness hypothesis is used only to recover the radical. -/
+theorem patch_ker (hα : k.Represents α) (hq : q.Encodes α P) :
+    RingHom.ker (P.substitution.comp (specialize α P.n)) =
+      (Ideal.span (Set.range (equations P.n k q))).radical := by
+  rw [← RingHom.comap_ker]
+  change Ideal.comap (specialize α P.n) P.ideal = _
+  rw [portal_ideal_eq_radical hq, specialize_radical hα P.n q]
+
+theorem patch_domain (hα : k.Represents α) (hq : q.Encodes α P)
+    {r : GraphPresentation.ReducedRows (P.n+1) (q.2.length+1)}
+    (hr : r.Valid (equations P.n k q)) : IsDomain Γ(X,P.U) :=
+  GraphPresentation.ReducedRows.isDomain _
+    (P.substitution_surjective.comp (specialize_surjective hα P.n)) (patch_ker hα hq) hr
+
+theorem exists_patch_rows (hα : k.Represents α) (hq : q.Encodes α P) {d : ℕ} {F : Hyper d}
+    (hf : F.Monic) (hF : Irreducible F) {w : AdjoinRoot F} (hw : w ≠ 0)
+    (e : Γ(X,P.U) ≃+* Localization.Away w) :
+    ∃ r : GraphPresentation.ReducedRows (P.n+1) (q.2.length+1),
+      r.Valid (equations P.n k q) :=
+  GraphPresentation.exists_reduced_rows _
+    (P.substitution_surjective.comp (specialize_surjective hα P.n)) (patch_ker hα hq) hf hF hw e
+
+end GraphRational
+
+#print axioms GraphRational.patch_ker
+#print axioms GraphRational.patch_domain
+#print axioms GraphRational.exists_patch_rows
+
+namespace ProjectiveGraph
+open OAI.NumberTheory.EffectiveVojta GraphRational
+variable {K : Type} [Field K] [NumberField K] {X : Scheme.{0}} {π : X ⟶ Sp K}
+    {ι : Type} (e : ProjectiveEmbedding π) (α : K) {k : Coeff} {Q : EqProjective}
+
+/-- The common-open certificate is over the raw input equations and
+the primitive element polynomial. No presentation over the rationals
+is supplied by the caller. -/
+theorem integral_of_encoded_rows [Smooth π] (hα : k.Represents α) (hQ : Q.Encodes α e)
+    (U : ι → X.affineOpens) (cov : IsOpenCover (fun t => (U t).1))
+    (j : ι → Fin e.n) (h : ∀ t, (U t).1 ≤ (e.patch (j t)).U)
+    (A : ι → Type) [∀ t, CommRing (A t)] [∀ t, IsDomain (A t)]
+    [∀ t, Algebra (A t) Γ(X,U t)] [∀ t, Module.Flat (A t) Γ(X,U t)]
+    (L : ∀ t, LocalChart e (U t) (j t) (h t) (A t))
+    (i : Fin e.n) (p : Poly)
+    (c : GraphPresentation.ReducedRows (e.n+1+1) ((portalCode (Q.chart i) p).2.length+1))
+    (ok : c.Valid (equations (e.n+1) k (portalCode (Q.chart i) p)))
+    (rows : ∀ t, (L t).Row α i p) : IsIntegral X := by
+  have : IsReduced X := Smooth.isReduced π
+  apply integral_graph_of_dense π (common e α i p)
+    (patch_domain hα (portal_encodes (hQ.chart i) p) ok)
+  refine dense_graph_of_cover _ U cov
+    (fun t => localEquation e α i p (U t) (j t) (h t))
+    (fun t => (L t).regular α i p (rows t)) ?_
+  intro t
+  rw [basicOpen_localEquation]
+  exact inf_le_right
+
+theorem exists_encoded_rows [Smooth π] [IsIntegral X]
+    (hα : k.Represents α) (hQ : Q.Encodes α e)
+    (U : ι → X.affineOpens)
+    (j : ι → Fin e.n) (h : ∀ t, (U t).1 ≤ (e.patch (j t)).U)
+    (A : ι → Type) [∀ t, CommRing (A t)] [∀ t, IsDomain (A t)]
+    [∀ t, Algebra (A t) Γ(X,U t)] [∀ t, Algebra.QuasiFinite (A t) Γ(X,U t)]
+    (L : ∀ t, LocalChart e (U t) (j t) (h t) (A t)) :
+    ∃ (i : Fin e.n) (p : Poly)
+      (c : GraphPresentation.ReducedRows (e.n+1+1) ((portalCode (Q.chart i) p).2.length+1)),
+      c.Valid (equations (e.n+1) k (portalCode (Q.chart i) p)) ∧ ∀ t, (L t).Row α i p := by
+  obtain ⟨x⟩ := (inferInstance : Nonempty X)
+  obtain ⟨P,hP,hx⟩ := e.patches_cover x
+  obtain ⟨i,rfl⟩ := List.mem_ofFn.mp hP
+  obtain ⟨p,hV,d,F,hf,hF,w,hw,⟨r⟩⟩ := exists_common e hα i ⟨x,hx⟩
+  obtain ⟨c,hc⟩ := exists_patch_rows hα (portal_encodes (hQ.chart i) p) hf hF hw r
+  exact ⟨i,p,c,hc,fun t => (L t).exists_row α i p hV⟩
+
+end ProjectiveGraph
+
+#print axioms ProjectiveGraph.integral_of_encoded_rows
+#print axioms ProjectiveGraph.exists_encoded_rows
+
+
+namespace ProjectiveGraph
+open OAI.NumberTheory.EffectiveVojta
+open OAI.NumberTheory.Transcendence.Geo.SectionCoordinates
+open scoped nonZeroDivisors
+
+section Maps
+
+variable {K : Type} [Field K] {X : Scheme.{0}} {π : X ⟶ Sp K}
+    {P : Patch π} {q : EqPatch} {α : K} {m r : ℕ}
+
+/-- Pull a parameter polynomial back to a polynomial on the patch.
+This is entirely before passage to the coordinate ring. -/
+noncomputable def paramMap (α : K) (w : AtlasWire m r) :
+    MvPolynomial (Fin w.d) K →+* MvPolynomial (Fin m) K :=
+  (w.sub.toPatch α).comp MvPolynomial.C
+
+set_option backward.isDefEq.respectTransparency false in
+/-- A valid standard smooth presentation gives a smooth, hence flat,
+parameter map on the actual portal. There is no assumption that the
+model is already irreducible. -/
+theorem smooth_parameters [CharZero K] [DecidableEq K]
+    (hq : q.Encodes α P) [_root_.IsReduced Γ(X,P.U)]
+    (w : AtlasWire P.n q.2.length) (h : w.Valid α q.2) :
+    (P.substitution.comp (paramMap α w)).Smooth := by
+  let a := AtlasWire.chart hq w h
+  obtain ⟨surj, ker, smooth⟩ := a.kernel hq
+  let r := P.substitution.comp a.toPatch
+  let I := atlasIdeal a.n a.d α a.full
+  have hr : ∀ x ∈ I, r x = 0 := fun x hx => show x ∈ RingHom.ker r from ker.symm ▸ hx
+  let t := Ideal.Quotient.lift I r hr
+  have bij : Function.Bijective t := by
+    refine ⟨(Ideal.injective_lift_iff hr).mpr ker, ?_⟩
+    intro x
+    obtain ⟨u, hu⟩ := surj x
+    exact ⟨Ideal.Quotient.mk I u, hu⟩
+  let k := algebraMap (MvPolynomial (Fin a.d) K) (AtlasRing K a.n a.d ⧸ I)
+  have he : P.substitution.comp (paramMap α w) = t.comp k := by
+    apply RingHom.ext
+    intro x
+    rfl
+  rw [he]
+  exact (RingHom.smooth_algebraMap.mpr smooth).comp (.of_bijective bij)
+
+theorem portal_intersection (P : Patch π) (α : K) (g f : Poly) :
+    (portalPatch P α g).outside α (f.trunc P.n) =
+      (portalPatch P α g).U ⊓ P.outside α f := by
+  ext x
+  let y := X.ptRes x
+  let := (π.pt y).toRingHom.toAlgebra
+  have hy : π.pt y = Sp.pt (algebraMap K (X.residueField x)) := (Sp.pt_toRingHom _).symm
+  have he : y.support = x := Scheme.pt.support_ptRes x
+  change x ∈ (portalPatch P α g).outside α (f.trunc P.n) ↔
+    x ∈ (portalPatch P α g).U ∧ x ∈ P.outside α f
+  rw [← he, (portalPatch P α g).mem_outside _ _ hy, P.mem_outside _ _ hy]
+  refine and_congr_right fun hu => ?_
+  have hU := ((P.mem_outside α g hy).mp hu).1
+  have hlen : (P.coord y).length = P.n := List.length_ofFn
+  rw [portal_coord, ← hlen, Poly.eval_trunc, and_iff_right hU]
+
+/-- The polynomial chosen once on the projective model, pulled back
+to a chart with one extra inverse coordinate. -/
+def wireEquation (n i : ℕ) (p : Poly) : Poly := (p.homogenizeAndExtend i).trunc n
+
+theorem basicOpen_wireEquation (e : ProjectiveEmbedding π) (α : K)
+    (i j : Fin e.n) (p g : Poly) :
+    let W := portalPatch (e.patch j) α g
+    X.basicOpen (W.substitution ((wireEquation e.n i p).val α W.n)) =
+      W.U ⊓ (common e α i p).1 := by
+  let P := e.patch j
+  let W := portalPatch P α g
+  change X.basicOpen (W.substitution (((p.homogenizeAndExtend i).trunc P.n).val α W.n)) = _
+  rw [← Patch.outside_eq, portal_intersection]
+  have hu : W.U ≤ P.U := by
+    change P.outside α g ≤ P.U
+    rw [Patch.outside_eq]
+    exact X.basicOpen_le _
+  rw [outside_on_patch, ← inf_assoc, inf_eq_left.mpr hu]
+  rfl
+
+end Maps
+
+/-- Witness for the density of the distinguished affine open on one
+member of a separate finite atlas. The product row is allowed to use
+a power: the raw equations need not cut out a reduced ideal. -/
+structure DensityWire (m r : ℕ) where
+  chart : AtlasWire m r
+  parameter : Poly
+  cofactor : Poly
+  row : PortalPowerRow r
+
+namespace DensityWire
+variable {K : Type} [Field K] [DecidableEq K] {X : Scheme.{0}} {π : X ⟶ Sp K}
+    {P : Patch π} {q : EqPatch} {α : K} {m : ℕ} {k : Coeff}
+
+def Valid (α : K) (G : List Poly) (f : Poly) (D : DensityWire m G.length) : Prop :=
+  AtlasWire.Valid α G D.chart ∧ D.parameter.val α D.chart.d ≠ 0 ∧
+  PortalPowerRow.Valid α G (f.val α m * D.cofactor.val α m -
+    paramMap α D.chart (D.parameter.val α D.chart.d)) D.row
+
+theorem regular [CharZero K] (hq : q.Encodes α P) [_root_.IsReduced Γ(X,P.U)]
+    {f : Poly} {D : DensityWire P.n q.2.length} (h : D.Valid α q.2 f) :
+    P.substitution (f.val α P.n) ∈ (Γ(X,P.U))⁰ := by
+  let R := MvPolynomial (Fin D.chart.d) K
+  let : Algebra R Γ(X,P.U) := (P.substitution.comp (paramMap α D.chart)).toAlgebra
+  have : Algebra.Smooth R Γ(X,P.U) := smooth_parameters hq D.chart h.1
+  have ht := PortalPowerRow.sound hq h.2.2
+  rw [map_sub, map_mul, sub_eq_zero] at ht
+  exact graph_regular_of_product (A := R) h.2.1 ht
+
+set_option maxHeartbeats 1000000 in
+/-- For completeness it suffices that the *original* parameters are
+étale. They inject into the parameters of the finite atlas, so the
+nonzero polynomial remains nonzero after reindexing. -/
+theorem complete [NumberField K] [IsIntegral X]
+    (hα : k.Represents α) (hq : q.Encodes α P) (hU : (P.U : Set X).Nonempty)
+    {f : Poly} (hf : P.substitution (f.val α P.n) ≠ 0)
+    {d : ℕ} (z : Fin d → Γ(X,P.U)) (ht : (MvPolynomial.eval₂Hom (scalar π P.U) z).Etale) :
+    ∃ D : DensityWire P.n q.2.length, D.Valid α q.2 f := by
+  have : Nonempty P.U := ⟨⟨_,hU.choose_spec⟩⟩
+  let R := MvPolynomial (Fin d) K
+  let : Algebra R Γ(X,P.U) := (MvPolynomial.eval₂Hom (scalar π P.U) z).toAlgebra
+  have : Algebra.Etale R Γ(X,P.U) := ht
+  obtain ⟨a, v, hv⟩ := exists_atlas_chart_of_etale hα hq z ht
+  obtain ⟨w, hw, u, hu⟩ := AtlasWire.complete hα hq a
+  let j : Fin d ↪ Fin w.d := v.trans u.toEmbedding
+  let t := P.substitution.comp (paramMap α w)
+  have he : t.comp (MvPolynomial.rename j).toRingHom =
+      MvPolynomial.eval₂Hom (scalar π P.U) z := by
+    apply MvPolynomial.ringHom_ext
+    · intro b
+      simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
+        MvPolynomial.rename_C, MvPolynomial.eval₂Hom_C]
+      exact (AtlasWire.chart hq w hw).base b
+    · intro i
+      simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
+        MvPolynomial.rename_X, MvPolynomial.eval₂Hom_X']
+      exact (hu (v i)).trans (hv i)
+  obtain ⟨b, h, hb, hh⟩ := exists_graph_product_of_quasiFinite R hf
+  obtain ⟨b', hb'⟩ := Poly.val_surjective hα w.d (MvPolynomial.rename j b)
+  obtain ⟨h', hh'⟩ := P.substitution_surjective h
+  obtain ⟨g, hg⟩ := Poly.val_surjective hα P.n h'
+  change b'.val α w.d = MvPolynomial.rename j b at hb'
+  change g.val α P.n = h' at hg
+  have hb0 : b'.val α w.d ≠ 0 := by
+    rw [hb']
+    exact fun h0 => hb (MvPolynomial.rename_injective j j.injective
+      (h0.trans (map_zero _).symm))
+  have hz : P.substitution (f.val α P.n * g.val α P.n - paramMap α w (b'.val α w.d)) = 0 := by
+    rw [hb', hg, map_sub, map_mul, hh', hh, sub_eq_zero]
+    exact (RingHom.congr_fun he b).symm
+  obtain ⟨row, hr⟩ := PortalPowerRow.complete hα hq hz
+  exact ⟨⟨w,b',g,row⟩,hw,hb0,hr⟩
+
+end DensityWire
+end ProjectiveGraph
+
+#print axioms ProjectiveGraph.smooth_parameters
+#print axioms ProjectiveGraph.portal_intersection
+#print axioms ProjectiveGraph.basicOpen_wireEquation
+#print axioms ProjectiveGraph.DensityWire.regular
+#print axioms ProjectiveGraph.DensityWire.complete
+
+namespace ProjectiveGraph
+open OAI.NumberTheory.EffectiveVojta
+open OAI.NumberTheory.Transcendence.Geo.SectionCoordinates
+open GraphRational
+
+/-- Data to verify that the encoded smooth projective scheme is integral.
+There is one common hypersurface certificate and a *different*, finite
+atlas of product witnesses. No algebra maps, primality proofs, schemes
+or sets of points occur in this data. -/
+structure IntegralWire (n : ℕ) (Q : EqProjective) where
+  i : Fin n
+  p : Poly
+  portal : GraphPresentation.ReducedRows (n+1+1) ((portalCode (Q.chart i) p).2.length+1)
+  opens : Fin n → List (Poly × Poly)
+  eqs : Fin n → List (Poly × Poly)
+  density : ∀ j (t : Fin (opens j).length),
+    DensityWire (n+1) (portalCode (Q.chart j) (opens j)[t].1).2.length
+
+variable {K : Type} [Field K] [NumberField K] [DecidableEq K] {X : Scheme.{0}}
+    {π : X ⟶ Sp K} {e : ProjectiveEmbedding π} {α : K} {k : Coeff} {Q : EqProjective}
+
+structure IntegralWire.Valid (α : K) (k : Coeff) {n : ℕ}
+    (w : IntegralWire n Q) : Prop where
+  domain : w.portal.Valid (equations (n+1) k (portalCode (Q.chart w.i) w.p))
+  uses : ∀ j z, z ∈ w.eqs j → z.1 ∈ (Q.chart j).2
+  cover : ∀ j, checkSolverChartCover n α (w.opens j ++ w.eqs j) = true
+  dense : ∀ j t, (w.density j t).Valid α (portalCode (Q.chart j) (w.opens j)[t].1).2
+    (wireEquation n w.i w.p)
+
+set_option maxHeartbeats 1600000 in
+/-- A successful wire implies irreducibility of the *whole* model.
+Every chart meets the same integral open in a dense open subset. -/
+theorem IntegralWire.sound [Smooth π] (hα : k.Represents α) (hQ : Q.Encodes α e)
+    {w : IntegralWire e.n Q} (hw : w.Valid α k) : IsIntegral X := by
+  have : IsReduced X := Smooth.isReduced π
+  apply integral_graph_of_dense π (common e α w.i w.p)
+    (patch_domain hα (portal_encodes (hQ.chart w.i) w.p) hw.domain)
+  let I := Σ j : Fin e.n, Fin (w.opens j).length
+  let W : I → Patch π := fun t => portalPatch (e.patch t.1) α (w.opens t.1)[t.2].1
+  let U : I → X.affineOpens := fun t => ⟨(W t).U, (W t).aff⟩
+  have cov : IsOpenCover (fun t => (U t).1) := by
+    refine IsOpenCover.mk (eq_top_iff.mpr ?_)
+    intro x _
+    obtain ⟨P,hP,hx⟩ := e.patches_cover x
+    obtain ⟨j,rfl⟩ := List.mem_ofFn.mp hP
+    obtain ⟨z,hz,h⟩ := checked_portal_cover (hQ.chart j) (w.opens j) (w.eqs j)
+      (hw.uses j) (hw.cover j) hx
+    obtain ⟨t,ht,rfl⟩ := List.getElem_of_mem hz
+    exact Opens.mem_iSup.mpr ⟨⟨j,t,ht⟩,h⟩
+  refine dense_graph_of_cover _ U cov
+    (fun t => (W t).substitution ((wireEquation e.n w.i w.p).val α (W t).n)) ?_ ?_
+  · intro t
+    exact DensityWire.regular (portal_encodes (hQ.chart t.1) (w.opens t.1)[t.2].1)
+      (hw.dense t.1 t.2)
+  · intro t
+    exact (basicOpen_wireEquation e α w.i t.1 w.p (w.opens t.1)[t.2].1).le.trans inf_le_right
+
+set_option maxHeartbeats 1200000 in
+theorem exists_density_cover [Smooth π] [IsIntegral X]
+    (hα : k.Represents α) (hQ : Q.Encodes α e) (i : Fin e.n) (p : Poly)
+    (hV : ((common e α i p).1 : Set X).Nonempty) (j : Fin e.n) :
+    ∃ opens eqs : List (Poly × Poly),
+      (∀ z ∈ opens, ∃ D : DensityWire (e.n+1) (portalCode (Q.chart j) z.1).2.length,
+        D.Valid α (portalCode (Q.chart j) z.1).2 (wireEquation e.n i p)) ∧
+      (∀ z ∈ eqs, z.1 ∈ (Q.chart j).2) ∧
+      checkSolverChartCover e.n α (opens ++ eqs) = true := by
+  apply exists_checked_portal_cover hα (hQ.chart j)
+    (fun g => ∃ D : DensityWire (e.n+1) (portalCode (Q.chart j) g).2.length,
+        D.Valid α (portalCode (Q.chart j) g).2 (wireEquation e.n i p))
+  intro x hx
+  have hs : π.SNC (fun (_ : Empty) => ⊤) := Scheme.Hom.snc_empty.mpr inferInstance
+  obtain ⟨g,hg,d,z,_,ht,_,_⟩ := exists_portal_etale hα hx (hs.sncAt x)
+  let W := portalPatch (e.patch j) α g
+  have hU : (W.U : Set X).Nonempty := ⟨x,hg⟩
+  have hf : W.substitution ((wireEquation e.n i p).val α W.n) ≠ 0 := by
+    obtain ⟨y,hy⟩ := nonempty_preirreducible_inter W.U.isOpen (common e α i p).1.isOpen hU hV
+    have hm : y ∈ X.basicOpen (W.substitution ((wireEquation e.n i p).val α W.n)) := by
+      exact (basicOpen_wireEquation e α i j p g).ge hy
+    intro hz
+    rw [hz, X.basicOpen_zero] at hm
+    exact hm
+  exact ⟨g, DensityWire.complete hα (portal_encodes (hQ.chart j) g) hU hf z ht, hg⟩
+
+set_option maxHeartbeats 1200000 in
+theorem IntegralWire.complete [Smooth π] [IsIntegral X]
+    (hα : k.Represents α) (hQ : Q.Encodes α e) :
+    ∃ w : IntegralWire e.n Q, w.Valid α k := by
+  obtain ⟨x⟩ := (inferInstance : Nonempty X)
+  obtain ⟨P,hP,hx⟩ := e.patches_cover x
+  obtain ⟨i,rfl⟩ := List.mem_ofFn.mp hP
+  obtain ⟨p,hV,d,F,hf,hF,u,hu,⟨r⟩⟩ := exists_common e hα i ⟨x,hx⟩
+  obtain ⟨c,hc⟩ := exists_patch_rows hα (portal_encodes (hQ.chart i) p) hf hF hu r
+  choose opens eqs hd he hcov using exists_density_cover hα hQ i p hV
+  choose D hD using fun j (t : Fin (opens j).length) =>
+    hd j (opens j)[t] (List.getElem_mem t.isLt)
+  exact ⟨⟨i,p,c,opens,eqs,D⟩,hc,he,hcov,hD⟩
+
+/-- At a smooth projective model, the integral-scheme test is equivalent
+to a finite system of polynomial certificates on its input codes. -/
+theorem integral_iff_wire [Smooth π] (hα : k.Represents α) (hQ : Q.Encodes α e) :
+    IsIntegral X ↔ ∃ w : IntegralWire Q.1 Q, w.Valid α k := by
+  rw [hQ.1]
+  exact ⟨fun _ => IntegralWire.complete hα hQ, fun ⟨_,h⟩ => IntegralWire.sound hα hQ h⟩
+
+end ProjectiveGraph
+
+#print axioms ProjectiveGraph.IntegralWire.sound
+#print axioms ProjectiveGraph.exists_density_cover
+#print axioms ProjectiveGraph.IntegralWire.complete
+#print axioms ProjectiveGraph.integral_iff_wire
+
 end OSP.Skolem
 

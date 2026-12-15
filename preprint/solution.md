@@ -37,7 +37,7 @@ We can repeat the estimate on each exceptional component where the sum remains m
 
 ### Related work
 
-On 7 December 2026, Alpöge and a collaborator announced results implying decidability [5]. Our argument does not use the unpublished proof behind that announcement. It computes a bound for each input without the explicit quantitative bound announced in [5].
+On 7 December 2026, Alpöge and a collaborator announced results implying decidability [5]. The [Lean sources and Sutherland’s independent verification](https://math.mit.edu/~drew/alpoge-anon-claude/project-03/index.html) are now public. Their Skolem statement passed all listed checks. Our argument does not use their proof; it computes a bound for each input without their explicit quantitative bound [5].
 
 Goel's contemporaneous preprint [6] also uses effective Vojta for minimal vanishing sums and descent on the exceptional sets. The available record suggests that OpenAI Dot outlined our reduction before encountering Goel's preprint. Goel first bounds heights on a torus hyperplane [6, Proposition 6.2] and uses Dong and Shafrir [8] in positive characteristic to treat finitely generated commutative rings. We bound the index directly on each component for rational recurrences. Goel's 33-page v1.04 contains no Lean formalization; the author lists one as planned for v2 [6].
 
